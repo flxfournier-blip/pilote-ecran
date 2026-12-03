@@ -1,0 +1,9 @@
+session du processus : 2
+utilisateur : runneradmin
+os : Microsoft Windows Server 2025 Datacenter 10.0.26100
+écran : {X=0,Y=0,Width=1024,Height=768}
+interactif : True
+ USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+>runneradmin           console             2  Active      none   12/3/2026 6:32 AM
+
+langues OCR : 
