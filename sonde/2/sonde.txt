@@ -1,0 +1,45 @@
+session du processus : 2
+utilisateur : runneradmin
+os : Microsoft Windows Server 2025 Datacenter 10.0.26100
+écran : {X=0,Y=0,Width=1024,Height=768}
+interactif : True
+ USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+>runneradmin           console             2  Active      none   12/3/2026 6:33 AM
+
+langues OCR : 
+langues OCR disponibles : en-US
+Language.OCR~~~ar-SA~0.0.1.0 : NotPresent
+Language.OCR~~~bg-BG~0.0.1.0 : NotPresent
+Language.OCR~~~bs-LATN-BA~0.0.1.0 : NotPresent
+Language.OCR~~~cs-CZ~0.0.1.0 : NotPresent
+Language.OCR~~~da-DK~0.0.1.0 : NotPresent
+Language.OCR~~~de-DE~0.0.1.0 : NotPresent
+Language.OCR~~~el-GR~0.0.1.0 : NotPresent
+Language.OCR~~~en-GB~0.0.1.0 : NotPresent
+Language.OCR~~~en-US~0.0.1.0 : Installed
+Language.OCR~~~es-ES~0.0.1.0 : NotPresent
+Language.OCR~~~es-MX~0.0.1.0 : NotPresent
+Language.OCR~~~fi-FI~0.0.1.0 : NotPresent
+Language.OCR~~~fr-CA~0.0.1.0 : NotPresent
+Language.OCR~~~fr-FR~0.0.1.0 : NotPresent
+Language.OCR~~~hr-HR~0.0.1.0 : NotPresent
+Language.OCR~~~hu-HU~0.0.1.0 : NotPresent
+Language.OCR~~~it-IT~0.0.1.0 : NotPresent
+Language.OCR~~~ja-JP~0.0.1.0 : NotPresent
+Language.OCR~~~ko-KR~0.0.1.0 : NotPresent
+Language.OCR~~~nb-NO~0.0.1.0 : NotPresent
+Language.OCR~~~nl-NL~0.0.1.0 : NotPresent
+Language.OCR~~~pl-PL~0.0.1.0 : NotPresent
+Language.OCR~~~pt-BR~0.0.1.0 : NotPresent
+Language.OCR~~~pt-PT~0.0.1.0 : NotPresent
+Language.OCR~~~ro-RO~0.0.1.0 : NotPresent
+Language.OCR~~~ru-RU~0.0.1.0 : NotPresent
+Language.OCR~~~sk-SK~0.0.1.0 : NotPresent
+Language.OCR~~~sl-SI~0.0.1.0 : NotPresent
+Language.OCR~~~sr-CYRL-RS~0.0.1.0 : NotPresent
+Language.OCR~~~sr-LATN-RS~0.0.1.0 : NotPresent
+Language.OCR~~~sv-SE~0.0.1.0 : NotPresent
+Language.OCR~~~tr-TR~0.0.1.0 : NotPresent
+Language.OCR~~~zh-CN~0.0.1.0 : NotPresent
+Language.OCR~~~zh-HK~0.0.1.0 : NotPresent
+Language.OCR~~~zh-TW~0.0.1.0 : NotPresent
