@@ -2178,7 +2178,14 @@ async fn regler_au_clavier(etat: &Etat, cle: &str, n: &Noeud, f: &Fenetre, voulu
         let t: String = v.as_deref()?.chars().filter(|c| c.is_ascii_digit() || matches!(c, '-' | ',' | '.')).collect();
         t.replace(',', ".").parse().ok()
     };
-    let depart = match nombre(&n.valeur).or(nombre(&valeur_relue(etat, cle).await)) {
+    // Un curseur Win32 natif donne sa vraie position par ses messages (UIA n'en montre parfois qu'un pourcentage).
+    let natif = etat.uia.position_curseur(cle).await.ok().flatten();
+    if let Some((min, max, _)) = natif {
+        if voulu < min as f64 || voulu > max as f64 {
+            return Tentative::refus(Code::Usage, format!("{voulu} hors des bornes du curseur ({min} à {max}) : rien n'est parti"));
+        }
+    }
+    let depart = match natif.map(|(_, _, p)| p as f64).or(nombre(&n.valeur)).or(nombre(&valeur_relue(etat, cle).await)) {
         Some(x) => x,
         None => return Tentative::non_envoye("valeur du curseur illisible (ni RangeValue ni nombre affiché) : rien n'est parti"),
     };
@@ -2195,7 +2202,11 @@ async fn regler_au_clavier(etat: &Etat, cle: &str, n: &Noeud, f: &Fenetre, voulu
             return t;
         }
         tokio::time::sleep(Duration::from_millis(60)).await;
-        let lu = nombre(&valeur_relue(etat, cle).await);
+        let lu = if natif.is_some() {
+            etat.uia.position_curseur(cle).await.ok().flatten().map(|(_, _, p)| p as f64)
+        } else {
+            nombre(&valeur_relue(etat, cle).await)
+        };
         match lu {
             Some(x) if (x - voulu).abs() < 1e-9 => {
                 return Tentative::envoye(Effet::Verifie, format!("réglé au clavier ({touche} ×{pas})")).avec_preuve("relu", format!("{x}"));

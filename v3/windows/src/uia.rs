@@ -133,6 +133,9 @@ pub struct Uia {
 type Rep<T> = oneshot::Sender<T>;
 
 /// Les demandes au fil UIA (privé : l'API publique est la seule interface).
+/// `(min, max, position)` d'un curseur Win32 natif.
+type BornesCurseur = (i64, i64, i64);
+
 enum Demande {
     Arbre { hwnd: Hwnd, max: usize, echeance_ms: u64, rep: Rep<Result<(Vec<Noeud>, bool), String>> },
     Relire { cle: String, rep: Rep<Result<Option<Noeud>, String>> },
@@ -142,6 +145,7 @@ enum Demande {
     Texte { cle: String, max: usize, rep: Rep<Result<String, String>> },
     Focus { rep: Rep<Result<Option<Noeud>, String>> },
     LongueurSecret { cle: String, rep: Rep<Result<Option<usize>, String>> },
+    PositionCurseur { cle: String, rep: Rep<Result<Option<BornesCurseur>, String>> },
     Arret,
 }
 
@@ -411,6 +415,14 @@ impl Uia {
     pub async fn longueur_secret(&self, cle: &str) -> Result<Option<usize>, String> {
         let cle = cle.to_string();
         self.demander(ATTENTE_LECTURE, |rep| Demande::LongueurSecret { cle, rep }).await.map_err(|p| p.message())?
+    }
+
+    /// Un curseur Win32 natif (`msctls_trackbar32`, WinForms compris) : `(min, max, position)` lus par ses messages
+    /// (`TBM_GETRANGEMIN/MAX`, `TBM_GETPOS`, sans pointeur). `None` : pas un curseur natif. UI Automation n'en donne
+    /// parfois qu'un pourcentage.
+    pub async fn position_curseur(&self, cle: &str) -> Result<Option<(i64, i64, i64)>, String> {
+        let cle = cle.to_string();
+        self.demander(ATTENTE_LECTURE, |rep| Demande::PositionCurseur { cle, rep }).await.map_err(|p| p.message())?
     }
 
     /// L'élément qui a le focus clavier.
@@ -907,6 +919,7 @@ impl Lecteur {
             Demande::Agir { cle, action, rep } => repondre(rep, || self.agir(&cle, action)),
             Demande::Texte { cle, max, rep } => repondre(rep, || self.texte(&cle, max)),
             Demande::LongueurSecret { cle, rep } => repondre(rep, || self.longueur_secret(&cle)),
+            Demande::PositionCurseur { cle, rep } => repondre(rep, || self.position_curseur(&cle)),
             Demande::Focus { rep } => repondre(rep, || self.focus()),
             Demande::Arret => {}
         }
@@ -1182,6 +1195,41 @@ impl Lecteur {
             }
         }
         Ok(false)
+    }
+
+    fn position_curseur(&mut self, cle: &str) -> Result<Option<(i64, i64, i64)>, String> {
+        let Some((el, _, _)) = self.element(cle)? else {
+            return Err("l'élément a disparu : relis l'écran (`ecran regard`)".into());
+        };
+        self.regler_delai(DELAI_LECTURE_MS);
+        // SAFETY: appel COM sur le fil UIA (valeurs de l'instant).
+        let maj = unsafe { el.BuildUpdatedCache(&self.cache_noeud) }.map_err(|e| format!("élément illisible : {}", texte_erreur(&e)))?;
+        let natif = lire_proprietes(&maj).hwnd_natif;
+        if natif == 0 || !classe_fenetre(hwnd_de(natif)).to_ascii_lowercase().contains("trackbar32") {
+            return Ok(None);
+        }
+        const WM_USER: u32 = 0x0400;
+        let lire = |msg: u32| -> Option<i64> {
+            let mut r: usize = 0;
+            // SAFETY: `natif` est la fenêtre native d'un curseur Win32 ; TBM_GETPOS/GETRANGEMIN/GETRANGEMAX ne prennent
+            // ni ne rendent de pointeur ; `r` est local ; SMTO_ABORTIFHUNG borne l'attente à 1 s.
+            let ok = unsafe {
+                windows::Win32::UI::WindowsAndMessaging::SendMessageTimeoutW(
+                    HWND(natif as *mut core::ffi::c_void),
+                    msg,
+                    windows::Win32::Foundation::WPARAM(0),
+                    LPARAM(0),
+                    windows::Win32::UI::WindowsAndMessaging::SMTO_ABORTIFHUNG,
+                    1000,
+                    Some(&mut r),
+                )
+            };
+            (ok.0 != 0).then_some(r as i32 as i64)
+        };
+        match (lire(WM_USER + 1), lire(WM_USER + 2), lire(WM_USER)) {
+            (Some(min), Some(max), Some(pos)) => Ok(Some((min, max, pos))),
+            _ => Ok(None),
+        }
     }
 
     fn longueur_secret(&mut self, cle: &str) -> Result<Option<usize>, String> {
