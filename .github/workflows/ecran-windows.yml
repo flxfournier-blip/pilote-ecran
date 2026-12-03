@@ -1,0 +1,143 @@
+# Flux GitHub Actions du portage Windows de `ecran`, pour le dépôt PUBLIC (code sous v3/commun et v3/windows).
+# À copier tel quel en .github/workflows/ecran-windows.yml.
+#
+# Sur windows-latest : compile ecran.exe (release, CRT statique : aucun runtime à installer), lance les tests
+# unitaires, joue v3/windows/tests/e2e.ps1 sur le bureau du runner, puis publie TOUJOURS les résultats sur la branche
+# `ci-resultats` du même dépôt (dossier windows/<numéro du run>/ : résultats, sortie de cargo test, capture PNG,
+# `ecran journal`, journal du service ; windows/dernier.txt = les derniers résultats). L'équipe les lit sans
+# compte GitHub : `git fetch origin ci-resultats && git show origin/ci-resultats:windows/dernier.txt`.
+# Sur une étiquette ecran-windows-v* (et tout au vert) : Release avec ecran.exe et README.md.
+name: ecran-windows
+
+on:
+  push:
+    branches: [main, windows]
+    paths:
+      - 'v3/**'
+      - '.github/workflows/ecran-windows.yml'
+    # Les filtres de chemins ne s'appliquent pas aux étiquettes.
+    tags:
+      - 'ecran-windows-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ecran-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: ecran.exe (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: never
+      # Un ecran.exe qui tourne sur un Windows sans « Visual C++ Redistributable ».
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Dossier des résultats
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'resultats'
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          "RESULTATS=$d" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compiler (cargo build --release)
+        id: compiler
+        shell: cmd
+        working-directory: v3/windows
+        run: |
+          cargo build --release > "%RESULTATS%\cargo-build.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          type "%RESULTATS%\cargo-build.txt"
+          exit /b %CODE%
+
+      - name: Tests unitaires (cargo test)
+        id: tests
+        if: ${{ !cancelled() && steps.compiler.outcome == 'success' }}
+        shell: cmd
+        working-directory: v3/windows
+        run: |
+          cargo test > "%RESULTATS%\cargo-test.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          type "%RESULTATS%\cargo-test.txt"
+          exit /b %CODE%
+
+      - name: Essai de bout en bout (e2e.ps1)
+        id: e2e
+        if: ${{ !cancelled() && steps.compiler.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'v3\windows\target\release\ecran.exe'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'v3\windows\tests\e2e.ps1'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Exe $exe -Sortie (Join-Path $env:RESULTATS 'resultats.txt')
+          exit $LASTEXITCODE
+
+      - name: Publier la version (étiquette ecran-windows-v*)
+        if: ${{ success() && startsWith(github.ref, 'refs/tags/ecran-windows-v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            v3/windows/target/release/ecran.exe
+            v3/windows/README.md
+          fail_on_unmatched_files: true
+
+      - name: Publier les résultats (branche ci-resultats)
+        if: ${{ always() }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ETAT_COMPILER: ${{ steps.compiler.outcome }}
+          ETAT_TESTS: ${{ steps.tests.outcome }}
+          ETAT_E2E: ${{ steps.e2e.outcome }}
+          NUMERO: ${{ github.run_number }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $res = $env:RESULTATS
+          $num = $env:NUMERO
+          $court = $env:GITHUB_SHA.Substring(0, 7)
+          $fichier = Join-Path $res 'resultats.txt'
+          if (-not (Test-Path $fichier)) {
+            "ECHEC  e2e  code=-  non joué (compilation : $env:ETAT_COMPILER, tests : $env:ETAT_TESTS)" |
+              Out-File -Encoding utf8NoBOM $fichier
+          }
+          $tete = @(
+            "# ecran-windows — run $num — $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID",
+            "# commit $env:GITHUB_SHA ($env:GITHUB_REF_NAME) — $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') UTC",
+            "# compilation : $env:ETAT_COMPILER · tests unitaires : $env:ETAT_TESTS · e2e : $env:ETAT_E2E",
+            ''
+          ) -join "`n"
+          $url = "https://x-access-token:$($env:GH_TOKEN)@github.com/$($env:GITHUB_REPOSITORY).git"
+          $depot = Join-Path $env:RUNNER_TEMP 'ci-resultats'
+          for ($essai = 1; $essai -le 4; $essai++) {
+            if (Test-Path $depot) { Remove-Item -Recurse -Force $depot }
+            git clone --quiet --depth 1 --branch ci-resultats $url $depot 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              # Première publication : la branche naît orpheline (aucun code, seulement des résultats).
+              git init --quiet -b ci-resultats $depot
+              git -C $depot remote add origin $url
+            }
+            $dest = Join-Path $depot "windows\$num"
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Copy-Item -Path (Join-Path $res '*') -Destination $dest -Recurse -Force
+            ($tete + (Get-Content -Raw $fichier)) | Out-File -Encoding utf8NoBOM (Join-Path $depot 'windows\dernier.txt')
+            git -C $depot add -A
+            git -C $depot -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' `
+              commit --quiet -m "windows : résultats du run $num ($court, $env:GITHUB_REF_NAME, e2e : $env:ETAT_E2E)"
+            git -C $depot push --quiet origin ci-resultats
+            if ($LASTEXITCODE -eq 0) {
+              Write-Host "Résultats publiés : branche ci-resultats, windows/$num/ et windows/dernier.txt"
+              exit 0
+            }
+            Start-Sleep -Seconds (5 * $essai)
+          }
+          Write-Host '::error::résultats non publiés sur ci-resultats après 4 essais'
+          exit 1

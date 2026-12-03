@@ -71,9 +71,12 @@ impl Barreau {
     pub fn nom(self) -> &'static str {
         match self {
             Barreau::P1Devtools | Barreau::A2Devtools => "devtools",
+            // Sous Windows, la lecture d'interface passe par UI Automation ; et la main passe à l'utilisateur du poste.
+            Barreau::P2Atspi | Barreau::A1Atspi if cfg!(windows) => "uia",
             Barreau::P2Atspi | Barreau::A1Atspi => "atspi",
             Barreau::P3Texte => "texte lu",
             Barreau::P4Qwen => "qwen",
+            Barreau::P5Humain | Barreau::A6Humain if cfg!(windows) => "l'utilisateur",
             Barreau::P5Humain | Barreau::A6Humain => "Félix",
             Barreau::A3Physique => "souris",
             Barreau::A4PhysiqueTexte => "souris (texte lu)",

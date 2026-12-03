@@ -1,7 +1,7 @@
 //! `ecran.exe` — pilote d'écran v3 pour Windows.
 //!
-//! - `ecran service [--port N] [--detache]` : le service qui tient l'écran, lancé DANS la session de l'utilisateur (tâche planifiée
-//!   « à l'ouverture de session », voir `ecran installer`). Jamais depuis une session SSH : elle n'a pas de bureau.
+//! - `ecran service [--port N] [--detache]` : le service qui tient l'écran, lancé DANS la session de l'utilisateur (inscrit
+//!   à l'ouverture de session sous `HKCU\…\Run` par `ecran installer`). Jamais depuis une session SSH : elle n'a pas de bureau.
 //! - `ecran <verbe> …` : la commande de l'agent, cliente HTTP du service (127.0.0.1, jeton). Par SSH, la commande
 //!   parle au service de la session ouverte : `ssh poste ecran regard`.
 //!

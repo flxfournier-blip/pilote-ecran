@@ -275,7 +275,7 @@ fn session_interactive() -> Result<(), String> {
     unsafe {
         if ProcessIdToSessionId(GetCurrentProcessId(), &mut s).is_ok() && s == 0 {
             return Err("session 0 (service Windows ou SSH) : pas de bureau. Lance `ecran service` dans la session \
-                        ouverte de l'utilisateur (`ecran installer` crée la tâche planifiée à l'ouverture de session)."
+                        ouverte de l'utilisateur (`ecran installer` l'inscrit à l'ouverture de session)."
                 .into());
         }
     }
@@ -508,11 +508,16 @@ async fn prendre(State(e): State<Partage>, Json(c): Json<CorpsPoste>) -> Respons
 }
 
 async fn rendre(State(e): State<Partage>, Json(c): Json<CorpsPoste>) -> Response {
-    Json(Reponse::de(e.poste.rendre(&c.lecteur))).into_response()
+    // Peut attendre le retrait du cadre (1 s) : hors des fils de tokio.
+    let p = e.poste.clone();
+    let r = tokio::task::spawn_blocking(move || p.rendre(&c.lecteur)).await;
+    Json(Reponse::de(r.unwrap_or_else(|x| Err((Code::Usage, format!("rendre : {x}")))))).into_response()
 }
 
 async fn stop(State(e): State<Partage>, Json(c): Json<CorpsPoste>) -> Response {
-    Json(Reponse::de(e.poste.stop(&c.lecteur, c.forcer))).into_response()
+    let p = e.poste.clone();
+    let r = tokio::task::spawn_blocking(move || p.stop(&c.lecteur, c.forcer)).await;
+    Json(Reponse::de(r.unwrap_or_else(|x| Err((Code::Usage, format!("stop : {x}")))))).into_response()
 }
 
 async fn reprendre(State(e): State<Partage>, Json(c): Json<CorpsPoste>) -> Response {
@@ -578,8 +583,17 @@ async fn image_voir(State(e): State<Partage>, Json(c): Json<CorpsImage>) -> Resp
     let r = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
         let cap = image::capturer(zone)?;
         image::ecrire_png(&cap, &chemin)?;
-        let lignes = if ocr { image::ocr(&cap)? } else { vec![] };
-        Ok(serde_json::json!({"png": chemin.display().to_string(), "origine": cap.boite, "lignes": lignes}))
+        // Un OCR en échec (aucune langue installée…) ne fait pas perdre la capture : lignes vides, raison dite.
+        let (lignes, avertissement) = if ocr {
+            match image::ocr(&cap) {
+                Ok(l) => (l, None),
+                Err(m) => (vec![], Some(m)),
+            }
+        } else {
+            (vec![], None)
+        };
+        Ok(serde_json::json!({"png": chemin.display().to_string(), "origine": cap.boite, "lignes": lignes,
+            "avertissement": avertissement}))
     })
     .await;
     match r {
@@ -640,6 +654,17 @@ struct CorpsPresse {
 }
 
 async fn presse_ecrire(State(e): State<Partage>, Json(c): Json<CorpsPresse>) -> Response {
+    // Charger un texte remplace le presse-papiers de l'utilisateur : c'est une action (STOP, réservation). Vider
+    // reste permis sous STOP (purger un secret).
+    if !c.vider {
+        let p = e.poste.clone();
+        let l = c.lecteur.clone();
+        match tokio::task::spawn_blocking(move || p.controler(&l)).await {
+            Ok(Ok(())) => {}
+            Ok(Err(r)) => return Json(Reponse::de(Err(r))).into_response(),
+            Err(x) => return Json(Reponse::de(Err((Code::Usage, x.to_string())))).into_response(),
+        }
+    }
     let t = if c.vider { String::new() } else { c.texte.unwrap_or_default() };
     let r = entrees::presse_papiers_ecrire(&t).map(|_| {
         if c.vider {
