@@ -1,0 +1,8 @@
+# ecran-windows — run 1 — https://github.com/flxfournier-blip/pilote-ecran/actions/runs/47054217974
+# commit e1c7585fcd9a8cf5774f7d872baa99483b0e3d22 (windows) — 2026-12-03 07:02:13 UTC
+# compilation : success · tests unitaires : success · e2e : failure
+# e2e ecran (Windows) — 2026-12-03 07:02:10 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
+# version : ecran (Windows) 0.1.0 — Microsoft Windows NT 10.0.26100.0 — PowerShell 7.6.10 — port 8893
+ECHEC  service /sante  code=1  le service ne répond pas en 20 s : ✗ UI Automation : uia : pas encore écrit |
+# bilan : OK=0 AVERT=0 ECHEC=1 (étapes suivantes non jouées : pas de service)
+
