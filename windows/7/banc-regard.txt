@@ -1,0 +1,26 @@
+regard · révision 2 · lecteur e2e
+sans mémoire : ce regard ne compte pas comme ton dernier regard
+scène : 6 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 45 ms
+focus clavier : champ « Nom » e2
+
+▶ powershell.exe — « Banc ecran » · 0x1021c · 331,140 362×432 · 18 éléments
+  fenêtre « Banc ecran » e1
+    champ « Nom » : (vide) (focalisé) e2
+    champ « Secret » : •••• (secret) e3
+    case « Accepter » (décoché) e4
+    liste déroulante « Pays » : (vide) e5
+      texte « Pays » (hors vue) e6
+      bouton « Open » e7
+    texte « clics=0 » e8
+    bouton « Valider » e9
+    curseur « Volume » : 20 e10
+    liste « Liste » e11
+      élément de liste « Un » e12
+      élément de liste « Deux » e13
+      élément de liste « Trois » e14
+    barre de titre : Banc ecran e15
+      bouton « Minimize » e16
+      bouton « Maximize » (désactivé) e17
+      bouton « Close » e18
+
+(5 autres fenêtres non montrées : `ecran fenetres`)
