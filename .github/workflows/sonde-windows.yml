@@ -26,7 +26,18 @@ jobs:
           New-Item -ItemType Directory -Force sonde | Out-Null
           $r | Set-Content sonde/sonde.txt -Encoding utf8
           Get-Content sonde/sonde.txt
+          exit 0
+      - name: Langues OCR (Windows PowerShell, WinRT)
+        shell: powershell
+        run: |
+          [void][Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+          $l = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | ForEach-Object { $_.LanguageTag }
+          "langues OCR disponibles : $($l -join ',')" | Add-Content sonde/sonde.txt
+          Get-WindowsCapability -Online -Name 'Language.OCR*' | ForEach-Object { "$($_.Name) : $($_.State)" } | Add-Content sonde/sonde.txt
+          Get-Content sonde/sonde.txt
+          exit 0
       - name: Compiler le socle
+        if: always()
         shell: pwsh
         run: |
           cargo build --release --manifest-path v3/windows/Cargo.toml 2>&1 | Tee-Object -FilePath sonde/build.txt
