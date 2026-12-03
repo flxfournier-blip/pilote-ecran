@@ -22,7 +22,7 @@
 //! | `POST /image/chercher` | `{motifs, zone, fenetre_active}` | JSON `{origine, resultats: {motif: [LigneLue]}}` |
 //! | `GET /presse-papiers` / `POST /presse-papiers` | `{texte}` ou `{vider: true}` | texte / JSON `Reponse` |
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -52,6 +52,10 @@ pub struct Etat {
     pub memoires: Mutex<HashMap<String, Memoire>>,
     /// Pids des fenêtres lancées par un agent (`ecran lancer`) : à lui.
     pub lances: Mutex<Vec<u32>>,
+    /// Fenêtres nées d'un lancement dans un processus partagé : à l'agent, elles seules.
+    pub fenetres_agent: Mutex<Vec<Hwnd>>,
+    /// Clés UIA des champs remplis avec `--secret` : jamais leur valeur, même si l'appli ne les déclare pas.
+    pub secrets: Mutex<HashSet<String>>,
     pub jeton: String,
     pub dossier: PathBuf,
     pub port: u16,
@@ -92,11 +96,28 @@ impl Etat {
         }
     }
 
-    /// Les fenêtres, `a_agent` posé.
+    /// Retient UNE fenêtre comme « à l'agent » (née d'un lancement dans un processus partagé).
+    pub fn retenir_fenetre(&self, hwnd: Hwnd) {
+        if let Ok(mut l) = self.fenetres_agent.lock() {
+            if !l.contains(&hwnd) {
+                l.push(hwnd);
+            }
+        }
+    }
+
+    /// Marque un champ comme secret pour toute la vie du service.
+    pub fn marquer_secret(&self, cle: &str) {
+        if let Ok(mut s) = self.secrets.lock() {
+            s.insert(cle.to_string());
+        }
+    }
+
+    /// Les fenêtres, `a_agent` posé (par pid lancé, ou par fenêtre retenue).
     pub async fn fenetres(&self) -> Result<Vec<Fenetre>, String> {
         let mut f = self.uia.fenetres().await?;
+        let retenues = self.fenetres_agent.lock().map(|l| l.clone()).unwrap_or_default();
         for w in f.iter_mut() {
-            w.a_agent = self.est_a_agent(w.pid);
+            w.a_agent = self.est_a_agent(w.pid) || retenues.contains(&w.hwnd);
         }
         Ok(f)
     }
@@ -105,7 +126,10 @@ impl Etat {
     /// l'active, sinon la plus en avant non réduite.
     pub fn choisir<'a>(fenetres: &'a [Fenetre], motif: Option<&str>) -> Option<&'a Fenetre> {
         match motif.map(str::trim).filter(|m| !m.is_empty()) {
-            None => fenetres.iter().find(|f| f.active).or_else(|| fenetres.iter().find(|f| !f.reduite)),
+            // La barre des tâches est toujours au premier plan : jamais choisie par défaut (seulement nommée).
+            None => fenetres.iter().find(|f| f.active).or_else(|| {
+                fenetres.iter().find(|f| !f.reduite && !matches!(f.classe.as_str(), "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"))
+            }),
             Some(m) => {
                 if let Some(h) = m.strip_prefix("0x").and_then(|h| isize::from_str_radix(h, 16).ok()) {
                     return fenetres.iter().find(|f| f.hwnd == h);
@@ -137,6 +161,14 @@ impl Etat {
         if let Ok(mut r) = self.registre.lock() {
             r.attribuer(&mut noeuds);
         }
+        if let Ok(secrets) = self.secrets.lock() {
+            for n in noeuds.iter_mut().filter(|n| secrets.contains(&n.cle)) {
+                n.valeur = None;
+                if !n.est_secret() {
+                    n.etats.push("secret".into());
+                }
+            }
+        }
         Ok(Carte {
             rev: self.rev.fetch_add(1, Ordering::Relaxed) + 1,
             ts: etat::maintenant(),
@@ -154,12 +186,6 @@ impl Etat {
         self.registre.lock().ok()?.cle_de(id)
     }
 
-    /// L'`eN` d'une clé (en lui en attribuant un s'il n'en a pas).
-    pub fn id_pour(&self, noeud: &mut crate::modele::Noeud) {
-        if let Ok(mut r) = self.registre.lock() {
-            r.attribuer(std::slice::from_mut(noeud));
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -182,6 +208,7 @@ pub fn principal(args: &[String]) -> i32 {
                 i += 1;
             }
             // Lancé à l'ouverture de session (clé Run) : lâche la console, aucune fenêtre ne reste ouverte.
+            // SAFETY : FreeConsole n'a pas de précondition ; au pire elle échoue (pas de console) et on l'ignore.
             "--detache" => unsafe {
                 let _ = windows::Win32::System::Console::FreeConsole();
             },
@@ -196,6 +223,7 @@ pub fn principal(args: &[String]) -> i32 {
         eprintln!("✗ {e}");
         return 1;
     }
+    // SAFETY : appel sans pointeur, fait une seule fois au démarrage avant toute fenêtre ; un échec est sans danger.
     unsafe {
         // Pixels physiques partout (UIA, SendInput, captures) : sinon tout est faux sur un écran à 125 % / 150 %.
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
@@ -245,6 +273,8 @@ pub fn principal(args: &[String]) -> i32 {
             registre: Mutex::new(Registre::default()),
             memoires: Mutex::new(HashMap::new()),
             lances: Mutex::new(vec![]),
+            fenetres_agent: Mutex::new(vec![]),
+            secrets: Mutex::new(HashSet::new()),
             jeton,
             dossier: dossier.clone(),
             port,
@@ -272,6 +302,7 @@ fn session_interactive() -> Result<(), String> {
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
     use windows::Win32::System::Threading::GetCurrentProcessId;
     let mut s = 0u32;
+    // SAFETY : `s` est une variable locale valide pendant l'appel, seul pointeur passé.
     unsafe {
         if ProcessIdToSessionId(GetCurrentProcessId(), &mut s).is_ok() && s == 0 {
             return Err("session 0 (service Windows ou SSH) : pas de bureau. Lance `ecran service` dans la session \
@@ -429,7 +460,9 @@ async fn texte(State(e): State<Partage>, Query(p): Query<ParamsRegard>) -> Respo
     let Some((cle, _)) = e.cle_de(&id) else {
         return erreur(StatusCode::NOT_FOUND, format!("{id} inconnu : relis l'écran (`ecran regard`)"));
     };
+    let marque = e.secrets.lock().map(|s| s.contains(&cle)).unwrap_or(true);
     match e.uia.relire(&cle).await {
+        _ if marque => return erreur(StatusCode::FORBIDDEN, format!("{id} est un secret : jamais lu")),
         Ok(Some(n)) if n.est_secret() => return erreur(StatusCode::FORBIDDEN, format!("{id} est un secret : jamais lu")),
         Ok(None) => return erreur(StatusCode::NOT_FOUND, format!("{id} a disparu : relis l'écran")),
         _ => {}
