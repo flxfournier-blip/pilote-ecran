@@ -221,6 +221,12 @@ if ($r.Code -eq 0 -and $r.Sortie -match 'Valider' -and $r.Sortie -match '\be\d+\
     }
 }
 
+# 7 bis. Relevé complet du banc pour le diagnostic (ce qu'UI Automation expose : rôles, valeurs, motifs).
+$d = Ecran @('regard', '--fenetre', 'Banc ecran', '--tout', '--sans-memoire')
+[System.IO.File]::WriteAllText((Join-Path $dossierSortie 'banc-regard.txt'), $d.Tout, $utf8)
+$d = Ecran @('champs', '--fenetre', 'Banc ecran', '--json')
+[System.IO.File]::WriteAllText((Join-Path $dossierSortie 'banc-carte.json'), $d.Tout, $utf8)
+
 # 8. cliquer @"Valider", puis regard contient « clics=1 ».
 $r = Ecran @('cliquer', '@Valider')
 if ($r.Code -eq 0) { Noter 'OK' 'cliquer @Valider' $r.Code $r.Tout } else { Noter 'ECHEC' 'cliquer @Valider' $r.Code $r.Tout }

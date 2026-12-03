@@ -141,6 +141,7 @@ enum Demande {
     Agir { cle: String, action: ActionUia, rep: Rep<Result<String, ErreurUia>> },
     Texte { cle: String, max: usize, rep: Rep<Result<String, String>> },
     Focus { rep: Rep<Result<Option<Noeud>, String>> },
+    LongueurSecret { cle: String, rep: Rep<Result<Option<usize>, String>> },
     Arret,
 }
 
@@ -403,6 +404,13 @@ impl Uia {
     pub async fn texte(&self, cle: &str, max: usize) -> Result<String, String> {
         let cle = cle.to_string();
         self.demander(ATTENTE_TEXTE, |rep| Demande::Texte { cle, max, rep }).await.map_err(|p| p.message())?
+    }
+
+    /// La LONGUEUR (unités UTF-16) du texte d'un champ secret, sans jamais lire le texte : `WM_GETTEXTLENGTH` sur la
+    /// fenêtre native du champ (un champ Win32 / WinForms). `None` : pas de fenêtre native, ou appli qui ne répond pas.
+    pub async fn longueur_secret(&self, cle: &str) -> Result<Option<usize>, String> {
+        let cle = cle.to_string();
+        self.demander(ATTENTE_LECTURE, |rep| Demande::LongueurSecret { cle, rep }).await.map_err(|p| p.message())?
     }
 
     /// L'élément qui a le focus clavier.
@@ -898,6 +906,7 @@ impl Lecteur {
             Demande::Contient { ancetre, cle, rep } => repondre(rep, || self.contient(&ancetre, &cle)),
             Demande::Agir { cle, action, rep } => repondre(rep, || self.agir(&cle, action)),
             Demande::Texte { cle, max, rep } => repondre(rep, || self.texte(&cle, max)),
+            Demande::LongueurSecret { cle, rep } => repondre(rep, || self.longueur_secret(&cle)),
             Demande::Focus { rep } => repondre(rep, || self.focus()),
             Demande::Arret => {}
         }
@@ -1173,6 +1182,34 @@ impl Lecteur {
             }
         }
         Ok(false)
+    }
+
+    fn longueur_secret(&mut self, cle: &str) -> Result<Option<usize>, String> {
+        let Some((el, _, _)) = self.element(cle)? else {
+            return Err("l'élément a disparu : relis l'écran (`ecran regard`)".into());
+        };
+        self.regler_delai(DELAI_LECTURE_MS);
+        // SAFETY: appel COM sur le fil UIA (valeurs de l'instant).
+        let maj = unsafe { el.BuildUpdatedCache(&self.cache_noeud) }.map_err(|e| format!("élément illisible : {}", texte_erreur(&e)))?;
+        let natif = lire_proprietes(&maj).hwnd_natif;
+        if natif == 0 {
+            return Ok(None);
+        }
+        let mut longueur: usize = 0;
+        // SAFETY: `natif` vient d'UIA (fenêtre native du champ) ; WM_GETTEXTLENGTH ne prend ni ne rend de pointeur ;
+        // `longueur` est une variable locale valide pendant l'appel ; SMTO_ABORTIFHUNG borne l'attente à 1 s.
+        let r = unsafe {
+            windows::Win32::UI::WindowsAndMessaging::SendMessageTimeoutW(
+                HWND(natif as *mut core::ffi::c_void),
+                windows::Win32::UI::WindowsAndMessaging::WM_GETTEXTLENGTH,
+                windows::Win32::Foundation::WPARAM(0),
+                LPARAM(0),
+                windows::Win32::UI::WindowsAndMessaging::SMTO_ABORTIFHUNG,
+                1000,
+                Some(&mut longueur),
+            )
+        };
+        Ok((r.0 != 0).then_some(longueur))
     }
 
     fn texte(&mut self, cle: &str, max: usize) -> Result<String, String> {

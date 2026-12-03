@@ -46,7 +46,7 @@ use tokio::time::Instant;
 
 use crate::entrees::{self, ErreurEntree};
 use crate::image;
-use crate::modele::{Boite, Fenetre, Hwnd, Noeud};
+use crate::modele::{normaliser, Boite, Fenetre, Hwnd, Noeud};
 use crate::poste::Poste;
 use crate::service::Etat;
 use crate::uia::{ActionUia, ErreurUia};
@@ -1990,10 +1990,22 @@ async fn poser_valeur(
         Issue::PeutEtre(r) => return Tentative::peut_etre(r),
     };
     if n.est_secret() {
-        return Tentative::envoye(
-            Effet::EnvoyeNonVerifie,
-            "valeur posée (Value) ; un secret n'est jamais relu sous Windows (ni sa valeur ni sa longueur)",
-        );
+        // Un secret ne se relit jamais ; sa LONGUEUR si (champ natif, WM_GETTEXTLENGTH), comme sous Linux.
+        let attendue = voulu.encode_utf16().count();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        let t = match etat.uia.longueur_secret(cle).await {
+            Ok(Some(l)) if l == attendue => Tentative::envoye(Effet::Verifie, "valeur posée (Value)")
+                .avec_preuve("relu", format!("longueur du secret : {l} caractère(s), conforme (le texte n'est jamais lu)")),
+            Ok(Some(l)) => Tentative::envoye(
+                Effet::EnvoyeNonVerifie,
+                format!("valeur posée (Value), mais le champ compte {l} caractère(s) au lieu de {attendue}"),
+            ),
+            _ => Tentative::envoye(
+                Effet::EnvoyeNonVerifie,
+                "valeur posée (Value) ; ce champ secret ne donne pas sa longueur (pas de fenêtre native) : non relu",
+            ),
+        };
+        return puis_si_conforme(etat, req, cle, n.hwnd, t, echeance).await;
     }
     let (apres, est_stable) = stable(etat, cle, echeance, |n| n.valeur.clone()).await;
     let t = juger_saisie(Tentative::envoye(Effet::EnvoyeNonVerifie, fait), attendu, avant.as_deref(), apres.as_deref(), est_stable);
@@ -2084,6 +2096,120 @@ fn prealables_case(req: &Requete, n: &Noeud) -> Option<Tentative> {
     None
 }
 
+/// La valeur affichée d'un élément, relue à l'instant.
+async fn valeur_relue(etat: &Etat, cle: &str) -> Option<String> {
+    etat.uia.relire(cle).await.ok().flatten().and_then(|n| n.valeur).map(|v| v.trim().to_string())
+}
+
+/// Touches envoyées au vrai clavier ; `Err` = la tentative à rendre (STOP, frappe bloquée, peut-être parti).
+async fn touches_au_clavier(etat: &Etat, f: &Fenetre, combos: &[&str], echeance: Instant) -> Result<(), Tentative> {
+    let combos: Vec<String> = combos.iter().map(|c| c.to_string()).collect();
+    let quoi = format!("touches : {}", combos.join(" "));
+    match geste(etat, Operation::Touches { hwnd: f.hwnd, combos }, echeance).await {
+        Ok(compte) => {
+            let t = tentative_du_compte(&compte, "combinaison(s)", quoi);
+            if t.livraison == Livraison::Envoye && t.effet == Effet::EnvoyeNonVerifie {
+                Ok(())
+            } else {
+                Err(t)
+            }
+        }
+        Err(e) => Err(Tentative::peut_etre(e)),
+    }
+}
+
+/// `choisir` au clavier (liste native qui ne livre pas ses options à UI Automation, ex. WinForms) : l'élément au
+/// point, le libellé tapé (recherche par préfixe des listes Win32), valeur relue ; sinon Début puis Bas, valeur
+/// relue à CHAQUE pas, jusqu'à l'option ou la fin de la liste. Jamais validé par Entrée.
+async fn choisir_au_clavier(etat: &Etat, cle: &str, f: &Fenetre, option: &str, echeance: Instant) -> Tentative {
+    let voulu = normaliser(option);
+    let conforme = |v: &Option<String>| v.as_deref().is_some_and(|v| normaliser(v) == voulu);
+    let frappe = Operation::Frappe { hwnd: f.hwnd, avant: vec![], texte: option.to_string(), coller: false, secret: false };
+    match geste(etat, frappe, echeance).await {
+        Ok(compte) => {
+            let t = tentative_du_compte(&compte, "caractère(s)", "libellé tapé".into());
+            if !(t.livraison == Livraison::Envoye && t.effet == Effet::EnvoyeNonVerifie) {
+                return t;
+            }
+        }
+        Err(e) => return Tentative::peut_etre(e),
+    }
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let mut v = valeur_relue(etat, cle).await;
+    if conforme(&v) {
+        return Tentative::envoye(Effet::Verifie, "option choisie au clavier (libellé tapé)")
+            .avec_preuve("relu", format!("valeur : « {} »", v.unwrap_or_default()));
+    }
+    if let Err(t) = touches_au_clavier(etat, f, &["Home"], echeance).await {
+        return t;
+    }
+    let mut precedente: Option<String> = None;
+    for pas in 0..300 {
+        if Instant::now() >= echeance {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(90)).await;
+        v = valeur_relue(etat, cle).await;
+        if conforme(&v) {
+            return Tentative::envoye(Effet::Verifie, format!("option choisie au clavier (Début, puis Bas ×{pas})"))
+                .avec_preuve("relu", format!("valeur : « {} »", v.unwrap_or_default()));
+        }
+        if v.is_none() || (pas > 0 && v == precedente) {
+            break;
+        }
+        precedente = v.clone();
+        if let Err(t) = touches_au_clavier(etat, f, &["Down"], echeance).await {
+            return t;
+        }
+    }
+    Tentative::envoye(
+        Effet::EnvoyeNonVerifie,
+        match v {
+            Some(v) => format!("option « {option} » non atteinte au clavier ; la liste montre « {v} »"),
+            None => format!("option « {option} » : valeur de la liste illisible après les touches"),
+        },
+    )
+}
+
+/// `regler` au clavier (curseur sans RangeValue, ex. WinForms) : la valeur relue doit être un nombre ; Droite ou
+/// Gauche, valeur relue à chaque pas, jusqu'à la valeur voulue (ou plus de mouvement).
+async fn regler_au_clavier(etat: &Etat, cle: &str, n: &Noeud, f: &Fenetre, voulu: f64, echeance: Instant) -> Tentative {
+    let nombre = |v: &Option<String>| -> Option<f64> {
+        let t: String = v.as_deref()?.chars().filter(|c| c.is_ascii_digit() || matches!(c, '-' | ',' | '.')).collect();
+        t.replace(',', ".").parse().ok()
+    };
+    let depart = match nombre(&n.valeur).or(nombre(&valeur_relue(etat, cle).await)) {
+        Some(x) => x,
+        None => return Tentative::non_envoye("valeur du curseur illisible (ni RangeValue ni nombre affiché) : rien n'est parti"),
+    };
+    if (depart - voulu).abs() < 1e-9 {
+        return Tentative::deja_fait(format!("relu {depart} avant d'agir"));
+    }
+    let touche = if voulu > depart { "Right" } else { "Left" };
+    let mut courant = depart;
+    for pas in 1..=1000 {
+        if Instant::now() >= echeance {
+            break;
+        }
+        if let Err(t) = touches_au_clavier(etat, f, &[touche], echeance).await {
+            return t;
+        }
+        tokio::time::sleep(Duration::from_millis(60)).await;
+        let lu = nombre(&valeur_relue(etat, cle).await);
+        match lu {
+            Some(x) if (x - voulu).abs() < 1e-9 => {
+                return Tentative::envoye(Effet::Verifie, format!("réglé au clavier ({touche} ×{pas})")).avec_preuve("relu", format!("{x}"));
+            }
+            Some(x) if (x - courant).abs() < 1e-9 || (x - voulu).signum() != (courant - voulu).signum() => {
+                return Tentative::envoye(Effet::EnvoyeNonVerifie, format!("{voulu} non atteint au clavier : relu {x} après {pas} touche(s)"));
+            }
+            Some(x) => courant = x,
+            None => return Tentative::envoye(Effet::EnvoyeNonVerifie, format!("{pas} touche(s) envoyée(s) ; valeur illisible ensuite")),
+        }
+    }
+    Tentative::envoye(Effet::EnvoyeNonVerifie, format!("{voulu} non atteint au clavier : relu {courant}"))
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // A3 / A4 : la vraie souris, le vrai clavier.
 
@@ -2092,8 +2218,14 @@ async fn a3(etat: &Etat, req: &Requete, c: &Candidat, echeance: Instant, sur_ima
     let o = &req.options;
     match g {
         Geste::Lire => return lire_a3(etat, c, sur_image, echeance).await,
-        Geste::Choisir { .. } | Geste::Regler { .. } | Geste::Montrer | Geste::Attendre { .. } => {
+        Geste::Montrer | Geste::Attendre { .. } => {
             return Tentative::non_envoye(format!("{} : pas de chemin souris/clavier sous Windows (UI Automation seulement)", g.verbe()))
+        }
+        Geste::Choisir { .. } | Geste::Regler { .. } if c.cle.is_none() || sur_image => {
+            return Tentative::non_envoye(format!(
+                "{} au clavier : il faut un élément lu par UI Automation (pas un point ni un texte lu sur l'image) : rien n'est parti",
+                g.verbe()
+            ))
         }
         Geste::Taper { .. } | Geste::Remplir { .. } if sur_image => {
             return Tentative::non_envoye(format!(
@@ -2173,6 +2305,20 @@ async fn a3(etat: &Etat, req: &Requete, c: &Candidat, echeance: Instant, sur_ima
             }
         }
         Geste::Taper { .. } | Geste::Remplir { .. } => frappe_a3(etat, req, c, &f, echeance).await,
+        Geste::Choisir { .. } | Geste::Regler { .. } if c.cle.is_some() && c.noeud.is_some() => {
+            let (Some(cle), Some(n)) = (&c.cle, &c.noeud) else {
+                return Tentative::non_envoye("élément UIA absent : rien n'est parti").avec_contexte(contexte);
+            };
+            match mettre_au_point(etat, c, cle, n, &f, true, echeance).await {
+                Ok((p, _)) => contexte.extend(p),
+                Err(t) => return t.avec_contexte(contexte),
+            }
+            match g {
+                Geste::Regler { valeur } => regler_au_clavier(etat, cle, n, &f, *valeur, echeance).await,
+                Geste::Choisir { option } => choisir_au_clavier(etat, cle, &f, option, echeance).await,
+                _ => Tentative::non_envoye("geste non pris en charge"),
+            }
+        }
         Geste::Touche { combos } => {
             if let (Some(cle), Some(n)) = (&c.cle, &c.noeud) {
                 match mettre_au_point(etat, c, cle, n, &f, false, echeance).await {
