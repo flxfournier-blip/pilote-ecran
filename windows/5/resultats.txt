@@ -1,0 +1,31 @@
+# e2e ecran (Windows) — 2026-12-03 07:31:51 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
+# version : ecran (Windows) 0.1.0 — Microsoft Windows NT 10.0.26100.0 — PowerShell 7.6.10 — port 8893
+OK     service /sante  code=0  pid 8228, version 0.1.0, pret=False
+OK     etat  code=0  ecran (Windows) 0.1.0 : service pid 8228 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent » — souris 512,384 |
+OK     prendre (cadre actif dans etat)  code=0  ✓ écran réservé par « e2e » — libère-le avec `ecran stop` |  || ecran (Windows) 0.1.0 : service pid 8228 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis 0 s) | fenêtre active : « C:\Pro...
+OK     lancer banc.ps1  code=0  ✓ lancé : powershell -NoProfile -ExecutionPolicy Bypass -File D:\a\pilote-ecran\pilote-ecran\v3\windows\tests\banc.ps1  [processus 3596] |   nouvelle(s) fenêtre(s) : « Windows PowerShell 5.1 » (0x0005015A) |   · « Windows PowerShell 5.1 » : processus déjà ouvert avant le lancement (WindowsTerminal.e...
+OK     fenetres contient Banc ecran  code=0  0x0002007C  Barre des tâches [explorer.exe] | ▶ 0x000301D8  Banc ecran (au-dessus) [powershell.exe] |   0x00020144  C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent [WindowsTerminal.exe] |   0x0005015A  Administrator: Windows PowerShell 5.1 (réduite) [WindowsTerminal.exe] |   0x000100B6...
+OK     fenetre Banc ecran  code=0  ✓ fenêtre activée : « Banc ecran » (0x000301D8) |
+OK     regard (Valider, eN)  code=0  regard · révision 1 · lecteur e2e | premier regard de ce lecteur sur cette fenêtre : tout est nouveau | scène : 5 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 339 ms | focus clavier : champ « Nom » e2 |  | ▶ powershell.exe — « Banc ecran » · 0x301d8 · 331,140 362×432 · ...
+OK     cliquer @Valider  code=0  ✓ cliqué « Valider » (e9) — chemin : uia (bouton « Valider ») · uia (Invoke) — non vérifié |
+OK     regard contient clics=1  code=0  texte « clics=1 » e8
+OK     remplir @Nom (relu)  code=0  ✓ rempli « Nom » (e2) (12 caractère(s)) — chemin : uia (champ « Nom ») · uia (saisie relue conforme) — vérifié : champ relu : les 12 caractère(s) y sont |
+OK     cocher @Accepter  code=0  ✓ coché « Accepter » (e4) — chemin : uia (case « Accepter ») · uia (Toggle → coché) — vérifié : coché |
+OK     cocher @Accepter encore (déjà fait)  code=0  ✓ « Accepter » (e4) : déjà fait, aucun geste envoyé — chemin : uia (case « Accepter ») · uia (relu coché avant d'agir) |   · relu : état avant le geste : déjà celui demandé |
+OK     choisir @Pays Belgique  code=0  ✓ choisi « Belgique » dans « Pays » (e5) — chemin : uia (liste déroulante « Pays ») · uia : option « Belgique » absente de liste déroulante « Pays » (aucune option lue) : rien n'a été choisi · souris (option choisie au clavier (libellé tapé)) — vérifié : valeur : « Belgique » |   · fenêtre : « Banc ...
+OK     regler @Volume 7  code=0  ✓ réglé « Volume » (e10) à 7 — chemin : uia (curseur « Volume ») · uia : motif RangeValue absent : l'élément ne le prend pas en charge, rien n'est parti · souris (réglé au clavier (Right ×5)) — vérifié : 7 |   · fenêtre : « Banc ecran » déjà active |   · mise au point : focus UI Automation |   · foc...
+OK     remplir @Secret --stdin --secret (valeur jamais affichée)  code=0  ✓ rempli « Secret » (e3) (19 caractère(s), secret) — chemin : uia (champ « Secret ») · uia (valeur posée (Value)) — vérifié : longueur du secret : 19 caractère(s), conforme (le texte n'est jamais lu) |
+OK     taper  code=0  ✓ tapé 6 caractère(s) — chemin : souris (frappe envoyée) — non vérifié |   · fenêtre : « Banc ecran » déjà active |   · champ au focus : champ « Secret » |   · caractères envoyés : 6 sur 6 |   · relu : champ secret : jamais relu (ni valeur ni longueur sous Windows) |
+OK     touche ctrl+a  code=0  ✓ touche envoyée : ctrl+a — chemin : souris (touches : ctrl+a) — non vérifié |   · fenêtre : « Banc ecran » déjà active |
+OK     lire e2  code=0  e2 — 12 caractère(s) (UI Automation) | FOURNIER éàç |
+OK     voir --fenetre-active (PNG écrit)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-85b1b9f4\ecran.png (362×432, origine 331,140, échelle 1) → écran = origine + point de l'image | Texte lu sur la capture (OCR) — 9 ligne(s) ; `ecran cliquer @"texte"` vise un libellé, `X Y` un centre |    t1  « x »  centre 669,155  12×12 |    ...
+OK     chercher Valider  code=0  « Valider » : 1 occurrence(s) |   @1  « Valider »  centre 406,362  boîte 386,356 41×12 |
+OK     cliquer e20 dans Notepad sans --dans (refusé)  code=1  ✗ « Untitled - Notepad » est une fenêtre de l'utilisateur : lecture seule — `--dans "Untitled - Notepad"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+OK     cliquer e20 --dans Notepad (permis)  code=0  ✓ cliqué « Text Editor » (e20) — chemin : uia (DoDefaultAction) — non vérifié |
+OK     journal sans valeur saisie  code=0  16 ligne(s)
+OK     stop (cadre retiré)  code=0  ✓ pilotage terminé, cadre retiré |  || ecran (Windows) 0.1.0 : service pid 8228 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « Banc ecran » — souris 512,384 |
+OK     action après stop (réservation implicite)  code=0  ✓ cliqué « Valider » (e9) — chemin : uia (bouton « Valider ») · uia (Invoke) — non vérifié |  || ecran (Windows) 0.1.0 : service pid 8228 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis...
+OK     stop (après réservation implicite)  code=0  ✓ pilotage terminé, cadre retiré |
+OK     capture finale (capture.png)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-85b1b9f4\ecran.png (1024×768, origine 0,0, échelle 1) → écran = origine + point de l'image | Texte lu : non demandé (--sans-ocr) |
+OK     arrêt du service  code=0  
+# bilan : OK=28 AVERT=0 ECHEC=0
