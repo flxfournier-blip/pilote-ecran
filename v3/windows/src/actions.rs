@@ -2950,7 +2950,15 @@ pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]
         pid.map(|p| format!("processus {p}")).unwrap_or_else(|| "pas de processus rendu (appli déjà ouverte ?)".into())
     )];
 
+    // Le processus lancé par l'agent est à lui : toute fenêtre qu'il ouvrira, même tard (un script qui ouvre sa
+    // fenêtre après sa console), aussi.
+    if let Some(p) = pid {
+        etat.retenir_lance(p);
+    }
+
     // Les NOUVELLES fenêtres : au plus 15 s ; une seconde de plus après la première (écran d'accueil → fenêtre).
+    // Quand le processus lancé est connu, on attend SA fenêtre (sous Windows 11, une console naît d'abord dans le
+    // Terminal, la vraie fenêtre ensuite) ; d'autres fenêtres nouvelles seules suffisent après 4 s.
     let fin = Instant::now() + Duration::from_secs(15);
     let mut premiere: Option<Instant> = None;
     let mut nouvelles: Vec<Fenetre> = vec![];
@@ -2960,7 +2968,9 @@ pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]
             nouvelles = logique::nouvelles_fenetres(&hwnds_avant, &f, pid);
         }
         let maintenant = Instant::now();
-        if !nouvelles.is_empty() && maintenant >= *premiere.get_or_insert(maintenant) + Duration::from_secs(1) {
+        let la_sienne = pid.is_some_and(|p| nouvelles.iter().any(|f| f.pid == p));
+        let attente = if pid.is_none() || la_sienne { Duration::from_secs(1) } else { Duration::from_secs(4) };
+        if !nouvelles.is_empty() && maintenant >= *premiere.get_or_insert(maintenant) + attente {
             break;
         }
         if maintenant >= fin {
@@ -2992,7 +3002,11 @@ pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]
             }
         }
     }
-    let choisie = retenues.first().copied().unwrap_or(&nouvelles[0]);
+    // La fenêtre du processus lancé d'abord, sinon la première retenue.
+    let choisie = pid
+        .and_then(|p| retenues.iter().copied().find(|f| f.pid == p))
+        .or_else(|| retenues.first().copied())
+        .unwrap_or(&nouvelles[0]);
     // L'attente a pu durer : STOP et réservation relus avant d'activer (l'appli reste ouverte, rien d'autre n'est fait).
     if let Err((code, m)) = controler(etat, lecteur).await {
         lignes[0] = lignes[0].replacen("✓ lancé", "⛔ lancé, mais arrêté", 1);
