@@ -1,0 +1,19 @@
+2026-12-03T07:36:17  e2e      prendre  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-03T07:36:20  e2e      lancer  {"args": {"arguments": 5, "programme": "powershell"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:21  e2e      fenetre  {"args": {"motif": "Banc ecran"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:22  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Valider\"", "duree_ms": 777, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:24  e2e      remplir  {"args": {"caracteres": 12, "chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Nom\"", "duree_ms": 1485, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:26  e2e      cocher  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Accepter\"", "duree_ms": 1540, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:26  e2e      cocher  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Accepter\"", "duree_ms": 118, "effet": "deja_fait", "livraison": "non_envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:27  e2e      choisir  {"args": {"chemin": ["uia:Trouve", "uia:NonEnvoye", "souris:Reussi"], "cible": "@\"Pays\"", "duree_ms": 942, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:28  e2e      regler  {"args": {"chemin": ["uia:Trouve", "uia:NonEnvoye", "souris:Reussi"], "cible": "@\"Volume\"", "duree_ms": 1211, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:29  e2e      remplir  {"args": {"caracteres": 19, "chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Secret\"", "duree_ms": 707, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:29  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Nom\"", "duree_ms": 550, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:30  e2e      taper  {"args": {"caracteres": 6, "chemin": ["souris:Reussi"], "duree_ms": 535, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:30  e2e      touche  {"args": {"chemin": ["souris:Reussi"], "duree_ms": 522, "effet": "envoye_non_verifie", "livraison": "envoye", "touches": ["ctrl+a"]}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:34  e2e      cliquer  {"args": {"chemin": [], "cible": "e20", "duree_ms": 2, "effet": "refuse", "livraison": "non_envoye"}, "fenetre": "Untitled - Notepad", "sortie": "1"}
+2026-12-03T07:36:35  e2e      cliquer  {"args": {"chemin": ["uia:Reussi"], "cible": "e20", "dans": "Notepad", "duree_ms": 506, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Untitled - Notepad", "sortie": "0"}
+2026-12-03T07:36:35  e2e      fenetre  {"args": {"motif": "Banc ecran"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:36  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-03T07:36:36  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Valider\"", "duree_ms": 574, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-03T07:36:36  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}

@@ -1,15 +1,15 @@
-# ecran-windows — run 7 — https://github.com/flxfournier-blip/pilote-ecran/actions/runs/47058852573
-# commit f63ee135c9a4b43d87e46a9cf589a64249fb5f84 (ecran-windows-v0.1.0) — 2026-12-03 07:36:38 UTC
+# ecran-windows — run 6 — https://github.com/flxfournier-blip/pilote-ecran/actions/runs/47058847227
+# commit f63ee135c9a4b43d87e46a9cf589a64249fb5f84 (main) — 2026-12-03 07:36:39 UTC
 # compilation : success · tests unitaires : success · e2e : success
-# e2e ecran (Windows) — 2026-12-03 07:36:14 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
+# e2e ecran (Windows) — 2026-12-03 07:36:16 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
 # version : ecran (Windows) 0.1.0 — Microsoft Windows NT 10.0.26100.0 — PowerShell 7.6.10 — port 8893
-OK     service /sante  code=0  pid 2596, version 0.1.0, pret=False
-OK     etat  code=0  ecran (Windows) 0.1.0 : service pid 2596 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent » — souris 512,384 |
-OK     prendre (cadre actif dans etat)  code=0  ✓ écran réservé par « e2e » — libère-le avec `ecran stop` |  || ecran (Windows) 0.1.0 : service pid 2596 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis 0 s) | fenêtre active : « C:\Pro...
-OK     lancer banc.ps1  code=0  ✓ lancé : powershell -NoProfile -ExecutionPolicy Bypass -File D:\a\pilote-ecran\pilote-ecran\v3\windows\tests\banc.ps1  [processus 7928] |   nouvelle(s) fenêtre(s) : « Banc ecran » (0x0001021C), « Administrator: Windows PowerShell 5.1 » (0x0009006C) |   · « Administrator: Windows PowerShell 5.1 » : ...
-OK     fenetres contient Banc ecran  code=0  0x000200C6  Barre des tâches [explorer.exe] | ▶ 0x0001021C  Banc ecran (au-dessus) [powershell.exe] |   0x00020174  C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent [WindowsTerminal.exe] |   0x0001009A  System Properties [SystemPropertiesPerformance.exe] |   0x0009006C  Administrator: W...
+OK     service /sante  code=0  pid 9052, version 0.1.0, pret=False
+OK     etat  code=0  ecran (Windows) 0.1.0 : service pid 9052 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent » — souris 512,384 |
+OK     prendre (cadre actif dans etat)  code=0  ✓ écran réservé par « e2e » — libère-le avec `ecran stop` |  || ecran (Windows) 0.1.0 : service pid 9052 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis 0 s) | fenêtre active : « C:\Pro...
+OK     lancer banc.ps1  code=0  ✓ lancé : powershell -NoProfile -ExecutionPolicy Bypass -File D:\a\pilote-ecran\pilote-ecran\v3\windows\tests\banc.ps1  [processus 6804] |   nouvelle(s) fenêtre(s) : « Banc ecran » (0x0001021C), « Administrator: Windows PowerShell 5.1 » (0x0004020C) |   · « Administrator: Windows PowerShell 5.1 » : ...
+OK     fenetres contient Banc ecran  code=0  0x000200BE  Barre des tâches [explorer.exe] | ▶ 0x0001021C  Banc ecran (au-dessus) [powershell.exe] |   0x00050026  C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent [WindowsTerminal.exe] |   0x00010092  System Properties [SystemPropertiesPerformance.exe] |   0x0004020C  Administrator: W...
 OK     fenetre Banc ecran  code=0  ✓ fenêtre activée : « Banc ecran » (0x0001021C) |
-OK     regard (Valider, eN)  code=0  regard · révision 1 · lecteur e2e | premier regard de ce lecteur sur cette fenêtre : tout est nouveau | scène : 6 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 256 ms | focus clavier : champ « Nom » e2 |  | ▶ powershell.exe — « Banc ecran » · 0x1021c · 331,140 362×432 · ...
+OK     regard (Valider, eN)  code=0  regard · révision 1 · lecteur e2e | premier regard de ce lecteur sur cette fenêtre : tout est nouveau | scène : 6 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 897 ms | focus clavier : champ « Nom » e2 |  | ▶ powershell.exe — « Banc ecran » · 0x1021c · 331,140 362×432 · ...
 OK     cliquer @Valider  code=0  ✓ cliqué « Valider » (e9) — chemin : uia (bouton « Valider ») · uia (Invoke) — non vérifié |
 OK     regard contient clics=1  code=0  texte « clics=1 » e8
 OK     remplir @Nom (relu)  code=0  ✓ rempli « Nom » (e2) (12 caractère(s)) — chemin : uia (champ « Nom ») · uia (saisie relue conforme) — vérifié : champ relu : les 12 caractère(s) y sont |
@@ -21,15 +21,15 @@ OK     remplir @Secret --stdin --secret (valeur jamais affichée)  code=0  ✓ r
 OK     taper  code=0  ✓ tapé 6 caractère(s) — chemin : souris (frappe envoyée) — non vérifié |   · fenêtre : « Banc ecran » déjà active |   · champ au focus : champ « Secret » |   · caractères envoyés : 6 sur 6 |   · relu : champ secret : jamais relu (ni valeur ni longueur sous Windows) |
 OK     touche ctrl+a  code=0  ✓ touche envoyée : ctrl+a — chemin : souris (touches : ctrl+a) — non vérifié |   · fenêtre : « Banc ecran » déjà active |
 OK     lire e2  code=0  e2 — 12 caractère(s) (UI Automation) | FOURNIER éàç |
-OK     voir --fenetre-active (PNG écrit)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-2a95982c\ecran.png (362×432, origine 331,140, échelle 1) → écran = origine + point de l'image | Texte lu sur la capture (OCR) — 9 ligne(s) ; `ecran cliquer @"texte"` vise un libellé, `X Y` un centre |    t1  « x »  centre 669,155  12×12 |    ...
+OK     voir --fenetre-active (PNG écrit)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-898b72ad\ecran.png (362×432, origine 331,140, échelle 1) → écran = origine + point de l'image | Texte lu sur la capture (OCR) — 9 ligne(s) ; `ecran cliquer @"texte"` vise un libellé, `X Y` un centre |    t1  « x »  centre 669,155  12×12 |    ...
 OK     chercher Valider  code=0  « Valider » : 1 occurrence(s) |   @1  « Valider »  centre 406,362  boîte 386,356 41×12 |
 OK     cliquer e20 dans Notepad sans --dans (refusé)  code=1  ✗ « Untitled - Notepad » est une fenêtre de l'utilisateur : lecture seule — `--dans "Untitled - Notepad"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
 OK     cliquer e20 --dans Notepad (permis)  code=0  ✓ cliqué « Text Editor » (e20) — chemin : uia (DoDefaultAction) — non vérifié |
 OK     journal sans valeur saisie  code=0  16 ligne(s)
-OK     stop (cadre retiré)  code=0  ✓ pilotage terminé, cadre retiré |  || ecran (Windows) 0.1.0 : service pid 2596 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « Banc ecran » — souris 512,384 |
-OK     action après stop (réservation implicite)  code=0  ✓ cliqué « Valider » (e9) — chemin : uia (bouton « Valider ») · uia (Invoke) — non vérifié |  || ecran (Windows) 0.1.0 : service pid 2596 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis...
+OK     stop (cadre retiré)  code=0  ✓ pilotage terminé, cadre retiré |  || ecran (Windows) 0.1.0 : service pid 9052 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « Banc ecran » — souris 512,384 |
+OK     action après stop (réservation implicite)  code=0  ✓ cliqué « Valider » (e9) — chemin : uia (bouton « Valider ») · uia (Invoke) — non vérifié |  || ecran (Windows) 0.1.0 : service pid 9052 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis...
 OK     stop (après réservation implicite)  code=0  ✓ pilotage terminé, cadre retiré |
-OK     capture finale (capture.png)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-2a95982c\ecran.png (1024×768, origine 0,0, échelle 1) → écran = origine + point de l'image | Texte lu : non demandé (--sans-ocr) |
+OK     capture finale (capture.png)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-898b72ad\ecran.png (1024×768, origine 0,0, échelle 1) → écran = origine + point de l'image | Texte lu : non demandé (--sans-ocr) |
 OK     arrêt du service  code=0  
 # bilan : OK=28 AVERT=0 ECHEC=0
 
