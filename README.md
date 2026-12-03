@@ -6,6 +6,19 @@
 
 Ce dépôt est la copie publique du système qui pilote l'écran de la maison dans la série vidéo « Des IA dans la maison » (YouTube : https://youtu.be/FKNa3MhNZEs). Il est publié tel qu'il tourne, journal de bord compris : le README ci-dessous est le document de travail, écrit au fil des semaines.
 
+## Windows 10/11 : `v3/windows/` (décembre 2026)
+
+Le pilote existe aussi pour **Windows**, dans [`v3/windows/`](v3/windows/README.md) : un seul exécutable, `ecran.exe`
+(service + commande), qui lit l'écran **en données** par UI Automation (une page de texte avec des références `eN`,
+pas une image), fait des gestes **relus** avant d'être déclarés faits (cliquer, remplir, cocher, choisir, régler…),
+retombe sur l'OCR intégré à Windows quand une appli ne dit rien, et garde le même garde-fou : cadre orange, la souris
+ou le clavier de l'humain arrêtent tout, ses fenêtres en lecture seule. Local seulement (127.0.0.1 + jeton), utilisable
+par SSH. `ecran.exe` se télécharge dans les **Releases** ; chaque version est essayée de bout en bout sur un Windows
+de GitHub Actions (flux `.github/workflows/ecran-windows.yml`).
+
+*Windows port: UI Automation as data, verified gestures, built-in Windows OCR fallback, same human safeguard. See
+`v3/windows/README.md`; `ecran.exe` is on the Releases page.*
+
 ## Ce que ça fait
 
 - `ecran voir` : capture + liste numérotée des éléments de la fenêtre active (AT-SPI, DevTools pour Chrome/VS Code, OCR pleine résolution), centres directement cliquables.
