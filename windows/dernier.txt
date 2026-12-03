@@ -1,8 +1,37 @@
-# ecran-windows — run 1 — https://github.com/flxfournier-blip/pilote-ecran/actions/runs/47054217974
-# commit e1c7585fcd9a8cf5774f7d872baa99483b0e3d22 (windows) — 2026-12-03 07:02:13 UTC
+# ecran-windows — run 2 — https://github.com/flxfournier-blip/pilote-ecran/actions/runs/47055509270
+# commit 42b67f7dd8b1d0fb14451d3bf558cbf20827c4d1 (windows) — 2026-12-03 07:12:55 UTC
 # compilation : success · tests unitaires : success · e2e : failure
-# e2e ecran (Windows) — 2026-12-03 07:02:10 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
+# e2e ecran (Windows) — 2026-12-03 07:12:36 — D:\a\pilote-ecran\pilote-ecran\v3\windows\target\release\ecran.exe
 # version : ecran (Windows) 0.1.0 — Microsoft Windows NT 10.0.26100.0 — PowerShell 7.6.10 — port 8893
-ECHEC  service /sante  code=1  le service ne répond pas en 20 s : ✗ UI Automation : uia : pas encore écrit |
-# bilan : OK=0 AVERT=0 ECHEC=1 (étapes suivantes non jouées : pas de service)
+OK     service /sante  code=0  pid 10088, version 0.1.0, pret=False
+OK     etat  code=0  ecran (Windows) 0.1.0 : service pid 10088 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent » — souris 512,384 |
+OK     prendre (cadre actif dans etat)  code=0  ✓ écran réservé par « e2e » — libère-le avec `ecran stop` |  || ecran (Windows) 0.1.0 : service pid 10088 sur 127.0.0.1:8893 | cadre : actif · vigie : active (souris déplacée de plus de 40 px, clic, molette, touche : STOP) | écran réservé par : « e2e » (inactif depuis 0 s) | fenêtre active : « C:\Pr...
+OK     lancer banc.ps1  code=0  ✓ lancé : powershell -NoProfile -ExecutionPolicy Bypass -File D:\a\pilote-ecran\pilote-ecran\v3\windows\tests\banc.ps1  [processus 7436] |   nouvelle(s) fenêtre(s) : « Windows PowerShell 5.1 » (0x00030164) |   · « Windows PowerShell 5.1 » : processus déjà ouvert avant le lancement (WindowsTerminal.e...
+OK     fenetres contient Banc ecran  code=0  0x00030082  Barre des tâches [explorer.exe] | ▶ 0x0003017E  Banc ecran (au-dessus) [powershell.exe] |   0x00040064  C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent [WindowsTerminal.exe] |   0x00030164  Administrator: Windows PowerShell 5.1 (réduite) [WindowsTerminal.exe] |   0x000100B2...
+ECHEC  fenetre Banc ecran  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+OK     regard (Valider, eN)  code=0  regard · révision 1 · lecteur e2e | premier regard de ce lecteur sur cette fenêtre : tout est nouveau | scène : 5 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 243 ms | focus clavier : champ « Nom » e2 |  | ▶ powershell.exe — « Banc ecran » · 0x3017e · 331,140 362×432 · ...
+ECHEC  cliquer @Valider  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (bouton « Valider ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  regard contient clics=1  code=0  regard · révision 11 · lecteur e2e | sans mémoire : ce regard ne compte pas comme ton dernier regard | scène : 5 fenêtres dont 1 réduite · active : « Banc ecran » (powershell.exe) · lu en 61 ms | focus clavier : champ « Nom » e2 |  | ▶ powershell.exe — « Banc ecran » · 0x3017e · 331,140 362×432 · 18...
+ECHEC  remplir @Nom (relu)  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (champ « Nom ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  cocher @Accepter  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (case « Accepter ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  cocher @Accepter encore (déjà fait)  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (case « Accepter ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  choisir @Pays Belgique  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (liste déroulante « Pays ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  regler @Volume 7  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (curseur « Volume ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  remplir @Secret --stdin --secret  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (champ « Secret ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  cliquer @Nom (avant taper)  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (champ « Nom ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  taper  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+ECHEC  touche ctrl+a  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+AVERT  lire e2 (code 0, sans FOURNIER)  code=0  e2 — 3 caractère(s) (UI Automation) | Nom |
+OK     voir --fenetre-active (PNG écrit)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-c7e3b9c3\ecran.png (362×432, origine 331,140, échelle 1) → écran = origine + point de l'image | Texte lu sur la capture (OCR) — 7 ligne(s) ; `ecran cliquer @"texte"` vise un libellé, `X Y` un centre |    t1  « x »  centre 669,155  12×12 |    ...
+OK     chercher Valider  code=0  « Valider » : 1 occurrence(s) |   @1  « Valider »  centre 406,362  boîte 386,356 41×12 |
+OK     cliquer e20 dans Notepad sans --dans (refusé)  code=1  ✗ « Untitled - Notepad » est une fenêtre de l'utilisateur : lecture seule — `--dans "Untitled - Notepad"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+OK     cliquer e20 --dans Notepad (permis)  code=0  ✓ cliqué « Text Editor » (e20) — chemin : uia (DoDefaultAction) — non vérifié |
+AVERT  fenetre Banc ecran (après le Bloc-notes)  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+OK     journal sans valeur saisie  code=0  16 ligne(s)
+OK     stop (cadre retiré)  code=0  ✓ pilotage terminé, cadre retiré |  || ecran (Windows) 0.1.0 : service pid 10088 sur 127.0.0.1:8893 | cadre : absent · vigie : en veille (crochets posés : elle juge pendant une réservation) | fenêtre active : « Banc ecran » — souris 512,384 |
+ECHEC  action après stop (réservation implicite)  code=1  ✗ « Banc ecran » est une fenêtre de l'utilisateur : lecture seule — `--dans "Banc ecran"` à sa demande — chemin : uia (bouton « Valider ») |   → `ecran lancer …` ouvre une fenêtre à toi ; `--dans` seulement si l'utilisateur te l'a demandé |
+OK     stop (après réservation implicite)  code=0  ✓ pilotage terminé, cadre retiré |
+OK     capture finale (capture.png)  code=0  Image : C:\Users\runneradmin\AppData\Local\Temp\ecran-e2e-c7e3b9c3\ecran.png (1024×768, origine 0,0, échelle 1) → écran = origine + point de l'image | Texte lu : non demandé (--sans-ocr) |
+OK     arrêt du service  code=0  
+# bilan : OK=15 AVERT=2 ECHEC=13
 
