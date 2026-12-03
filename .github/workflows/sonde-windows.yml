@@ -1,0 +1,50 @@
+# Sonde temporaire : le runner Windows a-t-il un bureau interactif ? (session, résolution, compilation du socle)
+name: sonde-windows
+on:
+  push:
+    branches: [windows]
+    paths: ['.github/workflows/sonde-windows.yml']
+permissions:
+  contents: write
+jobs:
+  sonde:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Session et bureau
+        shell: pwsh
+        run: |
+          $r = @()
+          $r += "session du processus : $((Get-Process -Id $PID).SessionId)"
+          $r += "utilisateur : $env:USERNAME"
+          $r += "os : $((Get-CimInstance Win32_OperatingSystem).Caption) $((Get-CimInstance Win32_OperatingSystem).Version)"
+          Add-Type -AssemblyName System.Windows.Forms
+          $r += "écran : $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+          $r += "interactif : $([Environment]::UserInteractive)"
+          $r += (query user 2>&1 | Out-String)
+          $r += "langues OCR : " + ((Get-WinUserLanguageList | ForEach-Object LanguageTag) -join ',')
+          New-Item -ItemType Directory -Force sonde | Out-Null
+          $r | Set-Content sonde/sonde.txt -Encoding utf8
+          Get-Content sonde/sonde.txt
+      - name: Compiler le socle
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path v3/windows/Cargo.toml 2>&1 | Tee-Object -FilePath sonde/build.txt
+          cargo test --manifest-path v3/windows/Cargo.toml 2>&1 | Tee-Object -FilePath sonde/tests.txt
+          & v3/windows/target/release/ecran.exe service 2>&1 | Tee-Object -FilePath sonde/service.txt
+          exit 0
+      - name: Publier les résultats
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin ci-resultats 2>$null
+          $d = "sonde/$env:GITHUB_RUN_NUMBER"
+          Copy-Item -Recurse sonde $env:RUNNER_TEMP/sonde
+          if (git ls-remote --heads origin ci-resultats) { git checkout -f -B ci-resultats origin/ci-resultats } else { git checkout --orphan ci-resultats; git rm -rf --quiet . }
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Copy-Item $env:RUNNER_TEMP/sonde/* $d
+          git add $d
+          git commit -m "sonde $env:GITHUB_RUN_NUMBER"
+          git push origin ci-resultats

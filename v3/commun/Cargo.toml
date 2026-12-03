@@ -1,0 +1,11 @@
+[package]
+name = "ecran-commun"
+version = "0.1.0"
+edition = "2021"
+description = "Types partagés par la commande ecran et son service : gestes, cibles, requêtes, enveloppes de résultat"
+license = "MIT"
+
+# Volontairement sans dépendance lourde : la commande doit démarrer en moins de 20 ms.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
