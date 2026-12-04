@@ -414,6 +414,15 @@ pub(crate) mod machine {
             }
         }
 
+        /// `ecran api … --rendre` : libère la réservation IMPLICITE que la commande a prise à `ts`, si elle est
+        /// toujours à `agent`. Jamais une réservation prise avant (par `prendre`, même du même agent : elle n'est plus
+        /// implicite), jamais celle d'un autre, jamais sous STOP (le cadre rouge reste le signal jusqu'à `reprendre`).
+        /// Rend vrai si elle est rendue.
+        pub fn rendre_si_prise(&mut self, agent: &str, ts: f64) -> bool {
+            let la_sienne = matches!(&self.reservation, Some(r) if r.agent == agent && r.ts == ts && r.implicite);
+            la_sienne && self.stop.is_none() && self.liberer()
+        }
+
         /// Retire la réservation que `prendre` ou `controler` vient de créer (`ts`) quand le cadre n'a pas pu
         /// s'afficher : pas de réservation sans signal visible.
         pub fn annuler(&mut self, agent: &str, ts: f64) {
@@ -1399,6 +1408,12 @@ impl Poste {
     /// Avant tout geste : STOP → code 3 ; réservé par un autre → code 4 ; pas de réservation → réservation implicite
     /// (et cadre affiché) ; cadre ou vigie indisponibles → code 1 ; sinon note l'activité (expiration repoussée).
     pub fn controler(&self, agent: &str) -> Result<(), Refus> {
+        self.controler_suivi(agent).map(|_| ())
+    }
+
+    /// [`Poste::controler`], et la date de la réservation implicite qu'il vient de créer, s'il en a créé une : c'est
+    /// elle, et elle seule, que `ecran api … --rendre` rend après l'appel ([`Poste::rendre_apres_api`]).
+    pub fn controler_suivi(&self, agent: &str) -> Result<Option<f64>, Refus> {
         let agent = agent.trim();
         let i = &self.interne;
         let attente = i.raison_en_cours();
@@ -1427,7 +1442,23 @@ impl Poste {
             return Err(machine::refus_stop(&raison));
         }
         i.avec(|m, now| m.noter_activite(agent, now));
-        Ok(())
+        Ok(creee.then_some(ts))
+    }
+
+    /// `ecran api … --rendre` : rend la réservation que la commande a prise ([`Poste::controler_suivi`], date `ts`),
+    /// avec l'effet de `ecran rendre` (cadre retiré) et une ligne de journal « rendre après api » — seulement si elle
+    /// est toujours à `agent`, toujours implicite et sans STOP ([`machine::Machine::rendre_si_prise`]). Rend vrai si
+    /// elle est rendue.
+    pub fn rendre_apres_api(&self, agent: &str, ts: f64) -> bool {
+        let agent = agent.trim();
+        let i = &self.interne;
+        let attente = i.raison_en_cours();
+        let (rendue, gen) = i.avec(|m, _| attente.is_none() && m.rendre_si_prise(agent, ts));
+        if rendue {
+            let _ = i.attendre_cadre(gen, Attente::Retire, ATTENTE_RETRAIT);
+            i.journal_commande(agent, "rendre après api", json!([]), Code::Succes);
+        }
+        rendue
     }
 
     /// STOP posé ? (lu entre chaque événement d'un geste : doit être instantané)
@@ -2194,6 +2225,42 @@ mod tests {
         m.annuler("charli", 50.0);
         assert_eq!(m.reservation, None);
         assert_eq!(m.controler("", 1.0, None).map_err(|r| r.0), Err(Code::Usage));
+    }
+
+    /// `ecran api … --rendre` : seule la réservation implicite prise par la commande (même agent, même date) est
+    /// rendue ; jamais une réservation explicite, ni celle d'un autre, ni sous STOP.
+    #[test]
+    fn rendre_apres_api_seulement_la_sienne() {
+        // Prise par la commande (implicite, à 10) : rendue, une seule fois.
+        let mut m = Machine::default();
+        assert_eq!(m.controler("surveillance", 10.0, None), Ok(true));
+        assert!(!m.rendre_si_prise("surveillance", 9.0), "pas la même date");
+        assert!(!m.rendre_si_prise("claude", 10.0), "pas le même agent");
+        assert!(m.rendre_si_prise("surveillance", 10.0));
+        assert_eq!(m.reservation, None);
+        assert_eq!(m.dernier_agent.as_deref(), Some("surveillance"));
+        assert!(!m.rendre_si_prise("surveillance", 10.0), "déjà rendue");
+        // Prise AVANT la commande (`prendre`) : gardée ; reprise par `prendre` pendant la commande : gardée aussi.
+        let mut m = Machine::default();
+        m.prendre("claude", 20.0).expect("prendre");
+        assert_eq!(m.controler("claude", 21.0, None), Ok(false));
+        assert!(!m.rendre_si_prise("claude", 20.0));
+        assert!(m.reservation.is_some());
+        let mut m = Machine::default();
+        assert_eq!(m.controler("claude", 30.0, None), Ok(true));
+        m.prendre("claude", 31.0).expect("prendre");
+        assert!(!m.rendre_si_prise("claude", 30.0), "devenue explicite");
+        // Celle d'un autre agent : jamais touchée.
+        let mut m = Machine::default();
+        assert_eq!(m.controler("codex", 40.0, None), Ok(true));
+        assert!(!m.rendre_si_prise("claude", 40.0));
+        assert_eq!(m.reservation.as_ref().map(|r| r.agent.as_str()), Some("codex"));
+        // Sous STOP : gardée (le cadre rouge reste le signal jusqu'à `reprendre`).
+        let mut m = Machine::default();
+        assert_eq!(m.controler("surveillance", 50.0, None), Ok(true));
+        assert!(m.poser_stop("[vigie] souris bougée par l'utilisateur", 51.0));
+        assert!(!m.rendre_si_prise("surveillance", 50.0));
+        assert!(m.reservation.is_some());
     }
 
     #[test]

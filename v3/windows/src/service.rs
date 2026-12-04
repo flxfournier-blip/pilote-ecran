@@ -21,6 +21,8 @@
 //! | `POST /image/texte` | `{zone, fenetre_active}` | JSON `{origine, lignes}` |
 //! | `POST /image/chercher` | `{motifs, zone, fenetre_active}` | JSON `{origine, resultats: {motif: [LigneLue]}}` |
 //! | `GET /presse-papiers` / `POST /presse-papiers` | `{texte}` ou `{vider: true}` | texte / JSON `Reponse` |
+//! | `POST /navigateur` | `{lecteur, quoi: ouvrir\|liste\|fermer, url, profil, navigateur, rendre}` | JSON `Enveloppe` + `donnees` |
+//! | `POST /api` | `{lecteur, quoi: capturer\|arreter\|liste\|voir\|appeler\|garder\|relancer\|oublier\|politesse, nom, capture, numero, parametres, ecrire, valeurs, remplacer, navigateur, delai_s, reprendre, motif}` | JSON `Enveloppe` + `donnees` |
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -33,14 +35,15 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use ecran_commun::enveloppe::Code;
+use ecran_commun::enveloppe::{Code, Preuve};
 use ecran_commun::requete::Requete;
 use serde::{Deserialize, Serialize};
 
 use crate::modele::{normaliser, Boite, Carte, Fenetre, Hwnd, Memoire, Registre};
 use crate::poste::Poste;
 use crate::uia::Uia;
-use crate::{actions, entrees, etat, image, regard};
+use crate::trafic::{self, Sortie};
+use crate::{actions, devtools, entrees, etat, image, navigateur, regard};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -335,6 +338,8 @@ pub fn routes(etat: Partage) -> Router {
         .route("/image/texte", post(image_texte))
         .route("/image/chercher", post(image_chercher))
         .route("/presse-papiers", get(presse_lire).post(presse_ecrire))
+        .route("/navigateur", post(navigateur_route))
+        .route("/api", post(api_route))
         .layer(middleware::from_fn_with_state(etat.clone(), garde_jeton))
         .with_state(etat)
 }
@@ -571,6 +576,10 @@ async fn etat_texte(State(e): State<Partage>) -> Response {
         .and_then(|f| f.into_iter().find(|w| w.hwnd == active).map(|w| w.titre))
         .unwrap_or_default();
     s.push_str(&format!("fenêtre active : « {titre} » — souris {x},{y}\n"));
+    // Une écoute du réseau en cours se dit (l'utilisateur doit le savoir) : `ecran api arreter` l'arrête.
+    if let Some(c) = trafic::en_cours().await {
+        s.push_str(&format!("{c} — `ecran api arreter` pour l'arrêter\n"));
+    }
     texte_brut(s)
 }
 
@@ -714,4 +723,471 @@ async fn presse_ecrire(State(e): State<Partage>, Json(c): Json<CorpsPresse>) -> 
         "",
     );
     Json(Reponse::de(r.map_err(|m| (Code::Introuvable, m)))).into_response()
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Le navigateur de l'agent et `ecran api` (03/12/2026) : un site sans API devient une API.
+
+/// L'heure locale : `AAAA-MM-JJTHH:MM:SS`.
+fn horodatage_local() -> String {
+    // SAFETY : `GetLocalTime` n'a aucun argument et rend une structure par valeur.
+    let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}
+
+/// STOP et réservation (la première action réserve l'écran), comme pour tout geste.
+async fn controler_poste(e: &Partage, lecteur: &str) -> Result<(), (Code, String)> {
+    controler_poste_suivi(e, lecteur).await.map(|_| ())
+}
+
+/// [`controler_poste`], et la date de la réservation implicite que ce contrôle vient de créer (s'il en a créé une) :
+/// c'est elle, et elle seule, que `rendre` rend ensuite ([`rendre_apres_api`]).
+async fn controler_poste_suivi(e: &Partage, lecteur: &str) -> Result<Option<f64>, (Code, String)> {
+    let p = e.poste.clone();
+    let l = lecteur.to_string();
+    match tokio::task::spawn_blocking(move || p.controler_suivi(&l)).await {
+        Ok(r) => r,
+        Err(x) => Err((Code::Usage, format!("contrôle du poste impossible : {x}"))),
+    }
+}
+
+#[derive(Deserialize, Default)]
+struct CorpsNavigateur {
+    #[serde(default)]
+    lecteur: String,
+    #[serde(default)]
+    quoi: String,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(default)]
+    profil: Option<String>,
+    /// `fermer` : le navigateur à fermer ; `ouvrir` (lot L5, `api connexion`) : CE navigateur d'agent, déjà ouvert —
+    /// un onglet de plus, jamais un lancement.
+    #[serde(default)]
+    navigateur: Option<String>,
+    /// `ouvrir` avec `navigateur` (lot L5, `api connexion`) : la réservation que l'ouverture a prise est rendue aussitôt
+    /// (Félix se connecte ensuite à la souris : une réservation tenue le mettrait en STOP).
+    #[serde(default)]
+    rendre: bool,
+}
+
+async fn navigateur_route(State(e): State<Partage>, Json(c): Json<CorpsNavigateur>) -> Response {
+    let s = match c.quoi.as_str() {
+        "liste" => {
+            let (t, d) = navigateur::liste(&e.dossier).await;
+            let n = d.as_array().map(|a| a.len()).unwrap_or(0);
+            let mut env = trafic::lu(
+                "navigateur",
+                if n == 0 { "aucun navigateur d'agent ouvert".to_string() } else { format!("{n} navigateur(s) d'agent") },
+                (n > 0).then_some(t),
+            );
+            if n == 0 {
+                env.suite = Some("`ecran navigateur ouvrir URL` lance le tien (fenêtre visible)".into());
+            }
+            Sortie { env, donnees: Some(d) }
+        }
+        "ouvrir" => navigateur_ouvrir(&e, &c).await,
+        "fermer" => navigateur_fermer(&e, &c).await,
+        autre => trafic::pas_fait(
+            "navigateur",
+            Code::Usage,
+            format!("navigateur : « {autre} » inconnu (ouvrir, liste, fermer)"),
+            None,
+        )
+        .into(),
+    };
+    Json(s.en_json()).into_response()
+}
+
+async fn navigateur_ouvrir(e: &Partage, c: &CorpsNavigateur) -> Sortie {
+    let v = "navigateur";
+    let profil = match navigateur::profil_valide(c.profil.as_deref()) {
+        Ok(p) => p,
+        Err(m) => return trafic::pas_fait(v, Code::Usage, m, None).into(),
+    };
+    let url = match c.url.as_deref().map(navigateur::adresse_valide).transpose() {
+        Ok(u) => u,
+        Err(m) => return trafic::pas_fait(v, Code::Usage, m, None).into(),
+    };
+    let journal = |sortie: u8, port: u16| {
+        e.poste.journaliser(&c.lecteur, "navigateur", serde_json::json!({"quoi": "ouvrir", "profil": profil, "port": port}), &sortie.to_string(), "");
+    };
+    // Un navigateur d'agent désigné (lot L5, `api connexion` : celui où la relance partira) : lui, déjà ouvert, ou
+    // rien — jamais un lancement. Sinon, le navigateur de ce profil s'il tourne déjà.
+    let vivants = navigateur::vivants(&e.dossier).await;
+    let vise = c.navigateur.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    let existant = match vise {
+        Some(n) => match vivants.into_iter().find(|x| n.parse::<u16>().ok() == Some(x.port) || x.profil == n) {
+            Some(x) => Some(x),
+            None => {
+                return trafic::pas_fait(
+                    v,
+                    Code::Introuvable,
+                    format!("navigateur d'agent « {n} » introuvable (port ou profil) : rien n'est ouvert, rien n'est lancé"),
+                    Some("`ecran navigateur liste`"),
+                )
+                .into()
+            }
+        },
+        None => vivants.into_iter().find(|n| n.profil == profil),
+    };
+    // Réutilisé : un onglet de plus si une adresse est donnée ; `rendre` : la réservation prise ici est rendue après.
+    if let Some(n) = existant {
+        let prise = match controler_poste_suivi(e, &c.lecteur).await {
+            Ok(t) => t,
+            Err((code, m)) => return trafic::pas_fait(v, code, m, None).into(),
+        };
+        let resume = format!("navigateur déjà ouvert, réutilisé ({}, {})", n.nom(), navigateur::nom_programme(&n.programme));
+        let ouvert = match &url {
+            Some(u) => devtools::nouvel_onglet(n.port, u).await.map(|o| (format!("{resume} — onglet ouvert : {}", o.url), Some(o.url))),
+            None => Ok((resume, None)),
+        };
+        let mut s: Sortie = match ouvert {
+            Ok((resume, lue)) => {
+                journal(0, n.port);
+                let mut env = trafic::fait(
+                    v,
+                    resume,
+                    "devtools",
+                    vec![Preuve::new("relu", format!("le port {} répond ; processus {} lancé par ecran", n.port, n.pid))],
+                );
+                if let Some(u) = lue {
+                    navigateur::astuce_api(&e.dossier, &mut env, &u);
+                }
+                Sortie { env, donnees: Some(serde_json::json!({"port": n.port, "profil": n.profil, "pid": n.pid, "reutilise": true})) }
+            }
+            Err(m) => trafic::pas_fait(v, Code::Introuvable, format!("{} : {m}", n.nom()), None).into(),
+        };
+        if c.rendre {
+            rendre_apres_api(e, &c.lecteur, prise, &mut s).await;
+        }
+        return s;
+    }
+    let Some(port) = navigateur::port_libre(&e.dossier).await else {
+        return trafic::pas_fait(
+            v,
+            Code::Introuvable,
+            "les ports 9225 à 9229 sont tous pris",
+            Some("ferme un navigateur d'agent (`ecran navigateur liste`, puis `ecran navigateur fermer PORT`)"),
+        )
+        .into();
+    };
+    let exe = match navigateur::executable() {
+        Ok(x) => x,
+        Err(m) => return trafic::pas_fait(v, Code::Introuvable, m, None).into(),
+    };
+    let nom_profil = if profil == "jetable" { format!("jetable-{}", etat::maintenant() as u64) } else { profil.clone() };
+    let dossier_profil = navigateur::dossier_profil(&e.dossier, &nom_profil);
+    let _ = std::fs::create_dir_all(&dossier_profil);
+    let args = navigateur::arguments(port, &dossier_profil, url.as_deref());
+    let (texte, pid) = match actions::lancer_suivi(e, &c.lecteur, &exe, &args).await {
+        Ok(x) => x,
+        Err((code, m)) => return trafic::pas_fait(v, code, m, None).into(),
+    };
+    if !navigateur::attendre_port(port, std::time::Duration::from_secs(15)).await {
+        journal(2, port);
+        return trafic::pas_fait(
+            v,
+            Code::Introuvable,
+            format!("navigateur lancé, mais son port de débogage {port} ne répond pas en 15 s"),
+            Some("un navigateur de ce profil tournait-il déjà ? `ecran navigateur liste` ; sinon `--profil jetable`"),
+        )
+        .into();
+    }
+    let pid_nav = match devtools::pid_du_navigateur(port).await {
+        Ok(p) => p,
+        Err(m) => return trafic::pas_fait(v, Code::Introuvable, format!("port {port} : {m}"), None).into(),
+    };
+    if pid.is_some_and(|p| p != pid_nav) {
+        journal(1, port);
+        return trafic::pas_fait(
+            v,
+            Code::Usage,
+            format!(
+                "le port {port} répond, mais pas le navigateur lancé (processus {} ≠ {pid_nav}) : il n'est pas inscrit \
+                 comme le tien",
+                pid.unwrap_or(0)
+            ),
+            Some("`ecran navigateur ouvrir … --profil jetable` pour un navigateur neuf"),
+        )
+        .into();
+    }
+    e.retenir_lance(pid_nav);
+    let mut entrees = navigateur::lire(&e.dossier);
+    entrees.retain(|x| x.port != port);
+    entrees.push(navigateur::Entree {
+        port,
+        pid: pid_nav,
+        profil: nom_profil.clone(),
+        dossier: dossier_profil.to_string_lossy().to_string(),
+        par: c.lecteur.clone(),
+        ts: etat::maintenant(),
+        programme: exe.clone(),
+    });
+    if let Err(m) = navigateur::ecrire(&e.dossier, &entrees) {
+        return trafic::pas_fait(v, Code::Introuvable, format!("registre des navigateurs : {m}"), None).into();
+    }
+    journal(0, port);
+    let onglet = devtools::cibles(port).await.ok().and_then(|l| l.into_iter().find(|c| c.genre == "page"));
+    let mut env = trafic::fait(
+        v,
+        format!(
+            "navigateur ouvert ({}, profil {nom_profil}, port {port}){}",
+            navigateur::nom_programme(&exe),
+            onglet.as_ref().map(|o| format!(" « {} » — {}", o.titre, o.url)).unwrap_or_default()
+        ),
+        "lancer + devtools",
+        vec![Preuve::new("relu", format!("le port {port} répond ; processus {pid_nav} lancé par ecran"))],
+    );
+    env.lu = Some(texte);
+    env.suite = Some("pilote ses pages par `ecran regard` / `cliquer` ; `ecran api capturer` pour en faire une API".into());
+    if let (Some(_), Some(o)) = (&url, &onglet) {
+        navigateur::astuce_api(&e.dossier, &mut env, &o.url);
+    }
+    Sortie { env, donnees: Some(serde_json::json!({"port": port, "profil": nom_profil, "pid": pid_nav, "reutilise": false})) }
+}
+
+async fn navigateur_fermer(e: &Partage, c: &CorpsNavigateur) -> Sortie {
+    let v = "navigateur";
+    if let Err((code, m)) = controler_poste(e, &c.lecteur).await {
+        return trafic::pas_fait(v, code, m, None).into();
+    }
+    match navigateur::fermer(&e.dossier, c.navigateur.as_deref(), &c.lecteur).await {
+        Ok((n, true)) => {
+            e.poste.journaliser(&c.lecteur, "navigateur", serde_json::json!({"quoi": "fermer", "port": n.port}), "0", "");
+            trafic::fait(v, format!("{} fermé", n.nom()), "Browser.close", vec![Preuve::new("relu", format!("le port {} ne répond plus", n.port))])
+                .into()
+        }
+        Ok((n, false)) => trafic::pas_fait(
+            v,
+            Code::Introuvable,
+            format!("{} : fermeture demandée, le port répond encore (une page retient peut-être la fermeture)", n.nom()),
+            Some("`ecran regard` : une boîte « Quitter la page ? » est-elle ouverte ?"),
+        )
+        .into(),
+        Err(r) => trafic::refus(v, r).into(),
+    }
+}
+
+#[derive(Deserialize, Default)]
+struct CorpsApi {
+    #[serde(default)]
+    lecteur: String,
+    #[serde(default)]
+    quoi: String,
+    #[serde(default)]
+    nom: Option<String>,
+    #[serde(default)]
+    capture: Option<String>,
+    #[serde(default)]
+    numero: Option<usize>,
+    #[serde(default)]
+    parametres: Vec<String>,
+    #[serde(default)]
+    ecrire: bool,
+    #[serde(default)]
+    valeurs: bool,
+    #[serde(default)]
+    remplacer: bool,
+    #[serde(default)]
+    navigateur: Option<String>,
+    #[serde(default)]
+    delai_s: Option<f64>,
+    // Les options communes des lots (`api_local.rs` côté commande) : un lot à qui il en manque une l'ajoute en FIN.
+    // Celles qu'aucun lot ne lit encore sont refusées par la commande avant d'arriver ici.
+    /// `api capturer --site MOTIF` (lot L2) : les sites gardés ; vide : celui de l'onglet actif.
+    #[serde(default)]
+    sites: Vec<String>,
+    #[serde(default)]
+    champs: Vec<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    csv: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    vers: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    pour: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    toutes_pages: bool,
+    #[serde(default)]
+    #[allow(dead_code)]
+    max_pages: Option<u32>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    pause_s: Option<f64>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    liste: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    comparer: bool,
+    /// `--rendre` (appeler, relancer) : la réservation prise par CET appel est rendue après lui.
+    #[serde(default)]
+    rendre: bool,
+    /// `politesse --reprendre` (lot L1) ; `surveiller --reprendre` (lot L5).
+    #[serde(default)]
+    reprendre: bool,
+    /// `api politesse [SITE]` : le site (lot L1).
+    #[serde(default)]
+    motif: Option<String>,
+    /// Les sites dont les valeurs ne vont pas au lecteur de cette ligne (`api_local::sans_valeurs`, côté commande).
+    #[serde(default)]
+    sans_valeurs: Vec<String>,
+}
+
+/// `--rendre` : après l'appel, la réservation que la commande a prise elle-même (implicite, `prise`) est rendue, avec
+/// l'effet de `ecran rendre` ; une réservation d'avant (`ecran prendre`), celle d'un autre agent, ou une réservation
+/// sous STOP, ne l'est jamais. Une preuve dit ce qui a été fait.
+async fn rendre_apres_api(e: &Partage, lecteur: &str, prise: Option<f64>, s: &mut Sortie) {
+    let Some(ts) = prise else {
+        let detail = "aucune prise par cette commande : rien à rendre (--rendre ne rend que la sienne)";
+        s.env.preuves.push(Preuve::new("réservation", detail));
+        return;
+    };
+    let (p, l) = (e.poste.clone(), lecteur.to_string());
+    let rendue = tokio::task::spawn_blocking(move || p.rendre_apres_api(&l, ts)).await.unwrap_or(false);
+    s.env.preuves.push(if rendue {
+        Preuve::new("réservation", "rendue après l'appel (--rendre) : c'est cette commande qui l'avait prise")
+    } else {
+        Preuve::new("réservation", "gardée : STOP en vigueur, ou reprise entre-temps (`ecran prendre`, autre agent)")
+    });
+}
+
+async fn api_route(State(e): State<Partage>, Json(c): Json<CorpsApi>) -> Response {
+    // Les garde-fous du poste pour cet agent, RELUS par le rejeu à l'instant du geste (ouvrir un onglet, envoyer).
+    // La réservation implicite qu'un de ces contrôles crée est notée : c'est elle que `--rendre` rend après l'appel.
+    let poste = e.poste.clone();
+    let agent = c.lecteur.clone();
+    let prise: Arc<Mutex<Option<f64>>> = Arc::default();
+    let notee = prise.clone();
+    let controle: trafic::Controle = Arc::new(move || {
+        if let Some(ts) = poste.controler_suivi(&agent)? {
+            *notee.lock().unwrap_or_else(|x| x.into_inner()) = Some(ts);
+        }
+        Ok(())
+    });
+    let ctx = trafic::Contexte {
+        dossier: e.dossier.clone(),
+        lecteur: c.lecteur.clone(),
+        local: horodatage_local,
+        controle,
+        sans_valeurs: c.sans_valeurs.clone(),
+    };
+    // Au journal : le nom (de la capture ou de l'appel gardé), la capture, le numéro, les NOMS des paramètres —
+    // jamais une valeur (donnée personnelle possible).
+    let journal = |s: &Sortie| {
+        let noms: Vec<&str> = c.parametres.iter().map(|p| p.split('=').next().unwrap_or("")).collect();
+        e.poste.journaliser(
+            &c.lecteur,
+            "api",
+            serde_json::json!({"quoi": c.quoi, "nom": c.nom, "capture": c.capture, "numero": c.numero, "parametres": noms,
+                "ecrire": c.ecrire, "remplacer": c.remplacer, "rendre": c.rendre}),
+            &s.env.code_sortie.valeur().to_string(),
+            "",
+        );
+    };
+    let delai = std::time::Duration::from_secs_f64(c.delai_s.filter(|x| x.is_finite() && *x > 0.0).unwrap_or(20.0).min(120.0));
+    let mut s = match c.quoi.as_str() {
+        "capturer" => {
+            let s = trafic::capturer(&ctx, c.nom.as_deref(), c.navigateur.as_deref(), &c.sites).await;
+            journal(&s);
+            s
+        }
+        "arreter" => {
+            let s = trafic::arreter(&ctx).await;
+            journal(&s);
+            s
+        }
+        "liste" => trafic::liste(&ctx).await,
+        "voir" => trafic::voir(&ctx, c.capture.as_deref(), c.numero, c.valeurs).await,
+        "appeler" => match (trafic::relire_gardes(&ctx).await, c.numero) {
+            (Err((code, m)), _) => trafic::pas_fait("api", code, m, None).into(),
+            (Ok(()), None) => trafic::pas_fait("api", Code::Usage, "api appeler : le numéro de l'échange manque", None).into(),
+            (Ok(()), Some(n)) => {
+                let d = trafic::DemandeAppel {
+                    capture: c.capture.as_deref(),
+                    numero: n,
+                    parametres: &c.parametres,
+                    ecrire: c.ecrire,
+                    navigateur: c.navigateur.as_deref(),
+                    delai,
+                };
+                let s = trafic::appeler(&ctx, &d).await;
+                journal(&s);
+                s
+            }
+        },
+        // Garder et oublier n'envoient rien au site (ni réservation ni STOP) ; ils écrivent sur le disque : journal.
+        "garder" => {
+            let d = trafic::DemandeGarde {
+                nom: c.nom.as_deref(),
+                capture: c.capture.as_deref(),
+                numero: c.numero,
+                parametres: &c.parametres,
+                remplacer: c.remplacer,
+                champs: &c.champs,
+            };
+            let s = trafic::garder(&ctx, &d).await;
+            journal(&s);
+            s
+        }
+        "oublier" => {
+            let s = trafic::oublier(&ctx, c.nom.as_deref()).await;
+            journal(&s);
+            s
+        }
+        // Relancer est une action, comme appeler : STOP et réservation d'abord.
+        "relancer" => match trafic::relire_gardes(&ctx).await {
+            Err((code, m)) => trafic::pas_fait("api", code, m, None).into(),
+            Ok(()) => {
+                let d = trafic::DemandeRelance {
+                    nom: c.nom.as_deref(),
+                    parametres: &c.parametres,
+                    ecrire: c.ecrire,
+                    navigateur: c.navigateur.as_deref(),
+                    delai,
+                };
+                let s = trafic::relancer(&ctx, &d).await;
+                journal(&s);
+                s
+            }
+        },
+        // Lot L1 : l'état de politesse des sites (lecture) ; `--reprendre` écrit le registre : journal (les origines
+        // levées, jamais une valeur).
+        "politesse" => {
+            let (s, levees) = trafic::politesse_des_sites(&ctx, c.motif.as_deref(), c.reprendre);
+            if c.reprendre {
+                e.poste.journaliser(
+                    &c.lecteur,
+                    "api",
+                    serde_json::json!({"quoi": "politesse", "reprendre": true, "site": c.motif, "levees": levees}),
+                    &s.env.code_sortie.valeur().to_string(),
+                    "",
+                );
+            }
+            s
+        }
+        autre => trafic::pas_fait(
+            "api",
+            Code::Usage,
+            format!("api : « {autre} » inconnu (capturer, arreter, liste, voir, appeler, garder, relancer, oublier, politesse)"),
+            None,
+        )
+        .into(),
+    };
+    if c.rendre && matches!(c.quoi.as_str(), "appeler" | "relancer") {
+        // L'onglet qu'une relance a ouvert sur le site est refermé AVANT de rendre l'écran (client.py, MCP), jamais
+        // le dernier du navigateur.
+        let ouvert = s.donnees.as_ref().filter(|d| d["onglet_ouvert"].as_bool() == Some(true));
+        if let (Some(nom), Some(d)) = (c.nom.as_deref(), ouvert) {
+            let dit = crate::api_surveillance::fermer_onglet_de(&trafic::racine(&e.dossier), nom, d).await;
+            s.env.preuves.push(Preuve::new("onglet", dit));
+        }
+        let ts = *prise.lock().unwrap_or_else(|x| x.into_inner());
+        rendre_apres_api(&e, &c.lecteur, ts, &mut s).await;
+    }
+    Json(s.en_json()).into_response()
 }

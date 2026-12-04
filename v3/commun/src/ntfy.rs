@@ -26,7 +26,9 @@ fn ligne(c: &mut String, k: &str, v: &str) {
 pub fn configuration(sujet: &str, entetes: &[&str], corps: Corps<'_>, max_s: u32) -> String {
     let mut c = String::new();
     ligne(&mut c, "url", &format!("https://ntfy.sh/{sujet}"));
-    c.push_str(&format!("silent\nmax-time = {max_s}\n"));
+    // `fail` : un refus HTTP de ntfy (429, 5xx) est un échec de curl (code 22), pas un envoi (relecture finale du
+    // 04/12, C22 : il sortait en code 0 et passait pour parti).
+    c.push_str(&format!("silent\nfail\nmax-time = {max_s}\n"));
     ligne(&mut c, "output", "/dev/null");
     for h in entetes {
         // Une valeur d'en-tête ne porte jamais de saut de ligne.
@@ -54,6 +56,8 @@ mod tests {
         assert!(c.contains("header = \"Title: Pilote ecran : ARRET\""));
         assert!(c.contains("data = \"a \\\"b\\\"\nc\""), "{c}");
         assert!(c.contains("max-time = 8"));
+        // Relecture finale du 04/12 (C22) : un 429 ou un 5xx de ntfy est un ÉCHEC de curl (code 22), pas un envoi.
+        assert!(c.lines().any(|l| l == "fail"), "{c}");
         assert!(!ARGUMENTS.iter().any(|a| a.contains("ntfy")), "jamais en argument");
         let f = configuration("s", &["Filename: captcha.png"], Corps::Fichier(Path::new("/x/captcha.png")), 15);
         assert!(f.contains("upload-file = \"/x/captcha.png\""), "{f}");

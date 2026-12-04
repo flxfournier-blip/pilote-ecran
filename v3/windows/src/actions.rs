@@ -3075,6 +3075,17 @@ fn lancer_shell(programme: &str, parametres: &str) -> Result<Option<u32>, String
 /// `POST /lancer` : lance un programme (CreateProcess / ShellExecute pour un nom comme `notepad`, `calc`,
 /// `msedge`, `outlook`), retient son pid comme « à l'agent », attend sa fenêtre (15 s), l'active et la dit.
 pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]) -> Result<String, (Code, String)> {
+    lancer_suivi(etat, lecteur, programme, args).await.map(|(t, _)| t)
+}
+
+/// `lancer`, et le pid du processus lancé (s'il est connu) : `ecran navigateur ouvrir` en fait la preuve qu'un
+/// navigateur est à l'agent (le pid du port de débogage doit être le sien).
+pub async fn lancer_suivi(
+    etat: &Etat,
+    lecteur: &str,
+    programme: &str,
+    args: &[String],
+) -> Result<(String, Option<u32>), (Code, String)> {
     let programme = programme.trim();
     if programme.is_empty() {
         return Err((Code::Usage, "lancer : programme vide".into()));
@@ -3137,7 +3148,7 @@ pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]
     if nouvelles.is_empty() {
         lignes.push("  ⚠ aucune fenêtre nouvelle après 15 s — `ecran fenetres` pour vérifier".into());
         journal("0", "");
-        return Ok(lignes.join("\n"));
+        return Ok((lignes.join("\n"), pid));
     }
     lignes.push(format!(
         "  nouvelle(s) fenêtre(s) : {}",
@@ -3184,7 +3195,7 @@ pub async fn lancer(etat: &Etat, lecteur: &str, programme: &str, args: &[String]
         )),
     }
     journal("0", &choisie.titre);
-    Ok(lignes.join("\n"))
+    Ok((lignes.join("\n"), pid))
 }
 
 #[cfg(test)]

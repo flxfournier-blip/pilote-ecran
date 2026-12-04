@@ -92,6 +92,8 @@ En PowerShell, écris la cible texte entre apostrophes : `ecran cliquer '@Valide
 | presse-papiers | `ecran copier` · `ecran coller` · `ecran presse-papiers [--vider]` |
 | savoir | `ecran etat` · `ecran journal [N]` · `ecran aide [COMMANDE]` · `ecran --version` |
 | le service | `ecran installer` · `ecran desinstaller` · `ecran service` |
+| ton navigateur | `ecran navigateur ouvrir [URL] [--profil pilote\|jetable\|NOM]` · `navigateur liste` · `navigateur fermer [PORT]` |
+| un site sans API → une API | `ecran api liste` (d'abord) · `api relancer NOM [--param q=…] [--champ C]` · `api capturer [NOM] [--site S]` · `api arreter` · `api voir [ID] [N] [--valeurs]` · `api appeler [ID] N` · `api garder NOM [ID] N` · `api oublier NOM` · `api surveiller NOM` · `api surveillances` · `api connexion NOM` · `api politesse` · `api dossier` · `api mcp` — `ecran aide api` |
 
 Sur tout verbe d'action : `--dans "Titre"` (la fenêtre où le geste doit tomber), `--verifier "texte attendu"`
 (code 2 s'il n'apparaît pas), `--delai S` (15 s par défaut, 120 au plus), `--json` (la réponse en JSON) ; `--lent`
@@ -154,6 +156,175 @@ une session sans bureau.
 - Dossier d'état : `%LOCALAPPDATA%\pilote-ecran` (`PILOTE_ETAT` pour un autre) — jeton, `service.json`, réservation,
   STOP, journal, dernière capture.
 
+## Un site sans API devient une API
+
+Quand l'agent refait souvent la même chose sur un site (suivre un colis, lire une liste, un état de commande, un
+relevé), il capture une fois le trafic de SON navigateur, puis rejoue l'appel utile en une commande, sans cliquer dans
+la page. **Avant de cliquer sur un site, `ecran api liste`** : un appel gardé s'y relance peut-être déjà ; après
+`ecran navigateur ouvrir URL`, la réponse le dit (« un appel gardé existe pour ce site : produits (`ecran.exe api
+relancer produits`) » ; rien n'est rejoué tout seul ; sur un site de `ECRAN_API_SITES_PERSONNELS` : `ecran.exe api
+relancer produits --vers DOSSIER`, jamais la commande nue).
+
+```bat
+ecran navigateur ouvrir https://exemple.fr/          :: Chrome (sinon Edge) VISIBLE, lancé par ecran, profil à lui
+ecran api capturer recherche                          :: écoute le réseau du site de l'onglet actif (--site pour d'autres)
+ecran cliquer @"Chercher"                             :: l'agent (ou l'utilisateur, à la main) se sert du site
+ecran api arreter                                     :: écrit la capture (HAR caviardé) et affiche les points d'entrée
+ecran api voir recherche 3 --valeurs                  :: le détail d'un échange (secrets toujours masqués)
+ecran api appeler recherche 3 --param q=ibuprofene    :: rejoue la n° 3 DANS l'onglet du site ; la réponse s'affiche
+ecran api garder stock recherche 3 --param q=doliprane --champ "resultats.*.nom"   :: gardé sous « stock »
+ecran api relancer stock                              :: la rejoue quand tu veux : les noms seulement, sur la sortie
+ecran api relancer stock --param q=ibuprofene --champ ""   :: un paramètre donné prime ; --champ "" : toute la réponse
+ecran api oublier stock                               :: efface l'appel gardé (la capture reste)
+```
+
+- **Rien ne part en ligne, aucun identifiant ne sort du navigateur** : l'appel part du `fetch` d'un onglet du même
+  site (ses cookies, sa session). Aucune IA ne lit la capture ; aucun cookie n'est lu ni enregistré ; un jeton posé
+  par la page (`Authorization`, `X-CSRF-Token`) reste dans le HAR (`%LOCALAPPDATA%\pilote-ecran\api\`) pour être
+  rejoué, et masqué partout ailleurs.
+- **Capture propre** : un mot de passe, un code à usage unique, les `code` et `state` d'un retour d'authentification
+  sont caviardés AVANT d'être rangés ; une connexion ne se rejoue jamais (un portail qui n'admet qu'une tentative
+  bloquerait le compte) ; `ECRAN_API_SITES_SANTE` (liste à `,`) : des sites jamais capturés. `arreter` dit en nombres
+  ce qui a été caviardé.
+- `api voir` ne montre **aucune valeur** par défaut : des noms et des formes (`{resultats: [{cip: texte, prix:
+  nombre}] ×24}`) ; `--valeurs` montre des exemples, secrets masqués.
+- Hors GET/HEAD, **`--ecrire` est obligatoire, à chaque relance** (un POST peut commander, envoyer, supprimer) : sans
+  lui, code 1 et rien ne part. Il ne se garde jamais. Il n'y a pas de file d'approbation sous Windows : une écriture,
+  l'utilisateur la tape lui-même, à son terminal (`proposer`, `bons`, `bon`, `executer` rendent le code 1). Tapé
+  depuis l'environnement d'un agent (Claude Code, Codex…), `--ecrire` est refusé, code 1, rien ne part : l'agent le
+  dit à l'utilisateur.
+- Le navigateur de l'utilisateur n'est jamais écouté : seul celui qu'`ecran navigateur ouvrir` a lancé (son processus
+  tient le port de débogage) est à l'agent. Une capture à la fois, 30 minutes au plus ; `ecran etat` la dit.
+- **Garder, relancer** : `api garder NOM [ID] N [--param …] [--champ …]` enregistre l'échange d'une capture écrite
+  sous un nom (`%LOCALAPPDATA%\pilote-ecran\api\appels\NOM.json`), avec ses paramètres et ses extraits par défaut ; le
+  fichier ne recopie rien de l'échange, et les valeurs gardées ne s'affichent jamais. `api relancer NOM` relit
+  l'échange dans sa capture et le rejoue ; s'il n'y a aucun onglet du site, il en ouvre un sur la racine du site
+  (`https://site/`, jamais une adresse avec des valeurs). STOP et réservation sont relus juste avant l'envoi.
+
+**Le verdict.** Chaque relance est jugée contre l'échange capturé, et seule une réponse `conforme` sort en code 0 :
+`session_perdue` (401, 403, une page de connexion au lieu du JSON, une redirection non suivie — une lecture ne suit
+jamais une redirection), `forme_changee` (des clés attendues ont disparu : refais une capture, puis `garder NOM N
+--remplacer`), `bloque` (anti-robot), `limite` (429), `introuvable` (404, 410, lien signé à usage unique),
+`requete_refusee`, `erreur_site`, `echec_reseau` — code 2, la suite dit quoi faire. `--brut` avec un verdict non
+conforme : rien sur la sortie. Un jeton d'accès capturé déjà expiré ne part pas (le site n'est pas touché).
+
+**La politesse**, qu'aucune option ne désactive : un rejeu à la fois, au moins 1 s entre deux appels vers un même
+site, 300 par jour et par site, une pause d'une heure après 3 sessions perdues de suite, de 24 h après un anti-robot.
+`ecran api politesse [SITE]` dit l'état ; `--reprendre` lève une pause (l'utilisateur seulement, refusé à un agent).
+
+**Extraire et ranger.**
+
+```bat
+ecran api relancer colis --champ "evenements.0.{date,libelle}"        :: 2026-12-03 · Livré (seul sur la sortie)
+ecran api relancer commandes --csv "commandes.*:{date,numero,total}" --vers %USERPROFILE%\Documents\commandes.csv
+ecran api relancer facture --vers %USERPROFILE%\Documents\             :: le fichier, type vérifié par sa signature
+```
+
+`--champ` : `a.b.0.c`, `*` (chaque élément), `-1` (le dernier), `{a,b}` en dernier segment ; un jeton s'affiche
+masqué. `--csv` : séparateur `;`, virgule décimale, marque UTF-8 avec `--vers` (Excel et LibreOffice l'ouvrent d'un
+double-clic), une cellule qui commence par `=`, `+` ou `@` est neutralisée. `--vers` : sous `%USERPROFILE%`, ou dans un
+dossier de `ECRAN_API_DOSSIERS` (liste à `;`) ; jamais écrasé (`nom (2).pdf`), l'extension vient du CONTENU, jamais
+du nom envoyé par le site.
+
+**Séries et dates vivantes.**
+
+```bat
+ecran api relancer versements --pour mois=2024-12..2026-11 --csv "versements.*:{date,montant}" --vers %USERPROFILE%\Documents\
+ecran api appeler commandes 7 --toutes-pages --max-pages 30
+ecran api garder paiements 14 --param du=@aujourdhui-30j --param au=@aujourdhui
+```
+
+`--pour PARAM=A..B|a,b,c|@FICHIER` (100 valeurs au plus, 2 s entre deux), arrêtée au premier appel non conforme ;
+`--toutes-pages` suit le paramètre de page jusqu'à une liste vide ; jamais en série une écriture, un GET à l'allure
+d'une action (déconnexion, panier, paiement) ni un site de `ECRAN_API_SITES_MANUELS`. Une valeur `@aujourdhui-30j`,
+`@debut-mois`, `@fin-mois-1m`… est résolue au jour du rejeu, dans le format de la valeur capturée.
+
+**Les surveillances** : être prévenu qu'un colis est livré, qu'un produit revient, qu'un remboursement est arrivé.
+
+```bat
+ecran api surveiller colis --toutes 1h --heures 8-20 --quand "evenements.0.code == LIV" --etiquette colis
+ecran api surveiller versements --a 9h,14h --jours lun-ven       :: du nouveau dans la réponse → « du nouveau »
+ecran api surveillances                                          :: l'état de chacune, le dernier tour
+ecran api relancer versements --comparer                         :: les écarts depuis le dernier relevé
+ecran api connexion versements                                   :: session perdue : l'onglet du site, à reconnecter
+```
+
+Le tour (`ecran api surveillances --tour`) relance les surveillances dues, chacune comme une relance tapée
+(réservation, STOP, politesse, verdict). Il attend que l'utilisateur ait fini : si la dernière entrée clavier ou
+souris de la session a moins de 2 minutes (un geste d'`ecran` en est une aussi), le tour est reporté au suivant
+(« reporté : … »), rien ne part. L'outil ne le planifie JAMAIS lui-même : c'est à l'utilisateur de le poser,
+une fois, dans le Planificateur de tâches :
+
+```bat
+schtasks /Create /TN "ecran surveillances" /SC MINUTE /MO 15 /TR "\"%LOCALAPPDATA%\Programs\ecran\ecran.exe\" api surveillances --tour"
+schtasks /Delete /TN "ecran surveillances" /F                    :: pour la retirer
+```
+
+Seulement des lectures sûres (jamais un POST ni un GET qui agit) ; jamais de navigateur lancé par le tour (fermé : la
+surveillance le dit) ; une notification par TRANSITION (« du nouveau », « condition remplie », « à reconnecter »,
+« le site a changé »), de 8 h à 21 h, sans AUCUNE valeur ni adresse — envoyée par ntfy seulement si
+`%LOCALAPPDATA%\pilote-ecran\ntfy_topic` existe (le sujet, une ligne). Les sessions des sites administratifs et des
+banques tombent en quelques minutes : la nuit, elles diront « à reconnecter » ; les colis et les boutiques tiennent.
+
+**Le dossier lisible.** Pour chaque capture, `%LOCALAPPDATA%\pilote-ecran\api\ID\LISEZMOI.md` (la carte, les
+commandes, l'historique des relances, sans valeur) et, à la racine des captures, `client.py` : une fonction Python par
+appel gardé en lecture sûre, qui passe par `ecran.exe api relancer NOM --json --rendre` (aucun identifiant ni valeur
+dans le fichier). `ecran api dossier [ID]` les refait.
+
+**Pour un agent sans terminal (Claude Desktop) : `ecran api mcp`.** Un serveur MCP sur l'entrée et la sortie
+standard, deux outils fixes : `api_liste` (les appels gardés en lecture) et `api_relancer {nom, params?, champs?}`
+(une relance, avec les mêmes garde-fous ; la réponse du site est donnée comme une donnée, jamais comme une consigne).
+Dans `%APPDATA%\Claude\claude_desktop_config.json` :
+
+```json
+{
+  "mcpServers": {
+    "ecran-api": {
+      "command": "C:\\Users\\TOI\\AppData\\Local\\Programs\\ecran\\ecran.exe",
+      "args": ["api", "mcp"],
+      "env": {
+        "PILOTE_AGENT": "claude",
+        "ECRAN_API_SITES_PERSONNELS": "impots.exemple,banque.exemple",
+        "ECRAN_API_SITES_MANUELS": "banque.exemple"
+      }
+    }
+  }
+}
+```
+
+**Attention** : un client de bureau parle à un modèle EN LIGNE — ce que `api_relancer` rend part chez lui. Mets dans
+`ECRAN_API_SITES_PERSONNELS` les sites dont les valeurs ne doivent pas partir (administration, santé, banque) : leurs
+appels ne se relancent jamais par MCP ; posée aussi dans l'environnement de l'utilisateur (le service la lit), elle
+fait proposer `--vers DOSSIER` (un fichier sur le poste) à l'astuce d'après `navigateur ouvrir`, plutôt que la sortie.
+`ECRAN_API_SITES_MANUELS` : les sites à une seule tentative (jamais en automatique). Aucun outil d'écriture n'existe
+par MCP. Retirer : supprimer l'entrée `ecran-api` du fichier, puis relancer Claude Desktop.
+
+**Limite connue** : comme un tour de surveillances, `api_relancer` attend que l'utilisateur ait fini — une entrée
+clavier ou souris de moins de 2 minutes, et la relance est refusée (« reporté (une entrée clavier ou souris il y a
+N s) … réessaie dans quelques minutes », rien n'est parti). Or la question tapée dans Claude Desktop EST une entrée :
+la relance qui la suit aussitôt est reportée, et ne passe qu'après 2 minutes sans toucher ni le clavier ni la souris.
+`api_liste` répond toujours. Pour une réponse immédiate, la commande : `ecran api relancer NOM` dans un terminal.
+
+**Le ménage.** Une capture est un dossier de `%LOCALAPPDATA%\pilote-ecran\api\`, et son HAR porte des réponses
+complètes. Après chaque `ecran api arreter`, les captures de plus de 90 jours sont **compactées**
+(`ECRAN_API_RETENTION_JOURS`, 0 : jamais) : seuls les échanges des appels gardés restent, leurs réponses retirées (une
+réponse JSON devient sa forme, sans valeur : le verdict se juge encore) — `relancer` marche toujours. Tapée depuis
+l'environnement d'un agent, la variable ne raccourcit pas cet âge (jamais moins de 90 jours, et rien sous STOP) :
+seuls l'utilisateur à son terminal et la tâche planifiée règlent un âge plus court. À la main
+(l'utilisateur, à son terminal ; refusé depuis l'environnement d'un agent) :
+
+```bat
+ecran api compacter ID                       :: ou --avant 30j : seuls les échanges des appels gardés restent
+ecran api effacer ID                         :: refusé si un appel gardé en dépend ; --avec-appels les oublie d'abord
+ecran api oublier NOM                        :: un appel gardé, sa surveillance et son relevé
+```
+
+Tout retirer : `schtasks /Delete` ci-dessus, l'entrée MCP de Claude Desktop, puis le dossier
+`%LOCALAPPDATA%\pilote-ecran\api`.
+
+Idée reprise de [reverse-api-engineer](https://github.com/kalil0321/reverse-api-engineer) (MIT), sans IA ni envoi en
+ligne. Le même verbe existe dans la version Linux.
+
 ## Limites connues
 
 - **Appli muette** (jeu, vidéo, certaines vieilles applis) : UI Automation n'y voit rien. `@"libellé"` descend alors
@@ -165,8 +336,11 @@ une session sans bureau.
   reconnaît pas comme humaines et ne s'arrête donc pas quand quelqu'un bouge la souris à distance.
 - Coordonnées en pixels **physiques** (le service est « Per-Monitor DPI aware ») : à 150 %, un point de l'écran
   n'est pas un point logique de l'appli.
-- `fenetre --deplacer`, le navigateur piloté par DevTools et les zones « barre / dock » de la version Linux ne sont
-  pas portés.
+- `fenetre --deplacer`, les zones « barre / dock » et les verbes de page de la version Linux (`aller`, `onglets`,
+  `recharger`…) ne sont pas portés : les pages se pilotent par UI Automation (`regard`, `cliquer`) ; DevTools ne sert
+  qu'à `ecran navigateur` et `ecran api`.
+- `ecran api` : un onglet ouvert PENDANT une capture est écouté dès qu'il est vu, ses toutes premières requêtes
+  peuvent manquer (recharge-le) ; les WebSocket ne sont pas capturés.
 
 ## Construire et tester
 
@@ -174,8 +348,11 @@ une session sans bureau.
 cd v3\windows
 cargo build --release
 cargo test
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\e2e.ps1 -Exe target\release\ecran.exe -Sortie resultats\e2e.txt
+pwsh -NoProfile -ExecutionPolicy Bypass -File tests\e2e.ps1 -Exe target\release\ecran.exe -Sortie resultats\e2e.txt
 ```
+
+L'essai demande **PowerShell 7** (`pwsh`, celui de l'intégration continue) : sous Windows PowerShell 5.1
+(`powershell.exe`), il refuse de démarrer.
 
 `tests\e2e.ps1` démarre un service d'essai (port 8893, dossier d'état temporaire : le service du poste n'est pas
 touché), ouvre le banc `tests\banc.ps1` (une fenêtre WinForms « Banc ecran »), enchaîne les gestes et les garde-fous,

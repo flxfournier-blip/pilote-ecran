@@ -9,19 +9,29 @@
 
 #[cfg(windows)]
 mod actions;
-#[cfg(windows)]
+mod api_dossier;
+mod api_local;
+mod api_mcp; // lot L7 : `api mcp`
+mod api_retention; // lot L9 : effacer, compacter, la rétention après `arreter`
+mod api_sortie;
+mod api_serie; // lot L4 : --pour, --toutes-pages
+mod api_surveillance; // lot L5 : surveiller, surveillances, connexion, relancer --comparer
 mod client;
+mod devtools;
 mod etat;
 #[cfg(windows)]
 mod entrees;
 #[cfg(windows)]
 mod image;
 mod modele;
+mod navigateur;
+mod politesse; // lot L1
 #[cfg(windows)]
 mod poste;
 mod regard;
 #[cfg(windows)]
 mod service;
+mod trafic;
 #[cfg(windows)]
 mod uia;
 
