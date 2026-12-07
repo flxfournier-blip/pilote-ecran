@@ -1,0 +1,106 @@
+2026-12-07T21:05:07  e2e      prendre  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:11  e2e      lancer  {"args": {"arguments": 5, "programme": "powershell"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:11  e2e      fenetre  {"args": {"motif": "Banc ecran"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:12  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Valider\"", "duree_ms": 619, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:14  e2e      remplir  {"args": {"caracteres": 12, "chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Nom\"", "duree_ms": 1441, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:15  e2e      cocher  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Accepter\"", "duree_ms": 1413, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:15  e2e      cocher  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Accepter\"", "duree_ms": 62, "effet": "deja_fait", "livraison": "non_envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:16  e2e      choisir  {"args": {"chemin": ["uia:Trouve", "uia:NonEnvoye", "souris:Reussi"], "cible": "@\"Pays\"", "duree_ms": 949, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:17  e2e      regler  {"args": {"chemin": ["uia:Trouve", "uia:NonEnvoye", "souris:Reussi"], "cible": "@\"Volume\"", "duree_ms": 1057, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:18  e2e      remplir  {"args": {"caracteres": 19, "chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Secret\"", "duree_ms": 732, "effet": "verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:19  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Nom\"", "duree_ms": 583, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:19  e2e      taper  {"args": {"caracteres": 6, "chemin": ["souris:Reussi"], "duree_ms": 545, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:20  e2e      touche  {"args": {"chemin": ["souris:Reussi"], "duree_ms": 523, "effet": "envoye_non_verifie", "livraison": "envoye", "touches": ["ctrl+a"]}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:21  e2e      cliquer  {"args": {"chemin": [], "cible": "e20", "duree_ms": 3, "effet": "refuse", "livraison": "non_envoye"}, "fenetre": "Untitled - Notepad", "sortie": "1"}
+2026-12-07T21:05:22  e2e      cliquer  {"args": {"chemin": ["uia:Reussi"], "cible": "e20", "dans": "Notepad", "duree_ms": 509, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Untitled - Notepad", "sortie": "0"}
+2026-12-07T21:05:22  e2e      fenetre  {"args": {"motif": "Banc ecran"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:22  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:23  e2e      cliquer  {"args": {"chemin": ["uia:Trouve", "uia:Reussi"], "cible": "@\"Valider\"", "duree_ms": 596, "effet": "envoye_non_verifie", "livraison": "envoye"}, "fenetre": "Banc ecran", "sortie": "0"}
+2026-12-07T21:05:23  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:34  e2e      lancer  {"args": {"arguments": 8, "programme": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"}, "fenetre": "Translate this page?", "sortie": "0"}
+2026-12-07T21:05:34  e2e      navigateur  {"args": {"port": 9225, "profil": "jetable", "quoi": "ouvrir"}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:35  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": null, "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:35  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "boutique", "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:35  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "autre", "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:38  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": null, "numero": null, "parametres": [], "quoi": "arreter", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:38  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 5, "parametres": ["q"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:39  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 5, "parametres": ["q"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:39  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 5, "parametres": ["inconnu"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:39  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 6, "parametres": ["quantite"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:41  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": true, "nom": null, "numero": 6, "parametres": ["quantite"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:41  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "stock", "numero": 5, "parametres": ["q"], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:41  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "Stock", "numero": 5, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:41  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "panier", "numero": 6, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:42  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:43  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": ["q"], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:43  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "panier", "numero": null, "parametres": ["quantite"], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:05:44  e2e      api  {"args": {"capture": null, "ecrire": true, "nom": "panier", "numero": null, "parametres": ["quantite"], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:46  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:46  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:47  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:47  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:47  e2e      prendre  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:05:48  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:48  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:48  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "stock", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "2"}
+2026-12-07T21:05:48  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "panier", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:48  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:51  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": null, "numero": null, "parametres": [], "quoi": "arreter", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:51  e2e      api  {"args": {"capture": "20261207-210548-compte-l1", "ecrire": false, "nom": "compte-l1", "numero": 1, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:51  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:52  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "2"}
+2026-12-07T21:05:54  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "2"}
+2026-12-07T21:05:55  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:55  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "compte-l1", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:55  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "l2", "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:59  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": null, "numero": null, "parametres": [], "quoi": "arreter", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:05:59  e2e      api  {"args": {"capture": "20261207-210555-l2", "ecrire": true, "nom": null, "numero": 1, "parametres": [], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:06:00  e2e      api  {"args": {"capture": "20261207-210555-l2", "ecrire": false, "nom": "connexion", "numero": 1, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:06:00  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "facture", "numero": 7, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:00  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "facture", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:00  e2e      api fichier écrit  {"args": ["pdf", "583 octets"], "fenetre": "", "par": "commande", "sortie": "0"}
+2026-12-07T21:06:01  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "facture", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:01  e2e      api fichier identique  {"args": ["pdf", "583 octets"], "fenetre": "", "par": "commande", "sortie": "0"}
+2026-12-07T21:06:01  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "releve", "numero": 8, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:02  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "releve", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:02  e2e      api fichier écrit  {"args": ["xlsx", "1 Ko"], "fenetre": "", "par": "commande", "sortie": "0"}
+2026-12-07T21:06:02  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "releve", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:02  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "facture", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:03  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 5, "parametres": ["q", "page"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:04  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": null, "numero": 5, "parametres": ["q", "page"], "quoi": "appeler", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:05  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "capturer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:08  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": null, "numero": null, "parametres": [], "quoi": "arreter", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:08  e2e      api  {"args": {"capture": "20261207-210605-versements-l5", "ecrire": false, "nom": "versements-l5", "numero": 1, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:08  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "panier-l5", "numero": 6, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:08  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "panier-l5", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:08  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:13  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:13  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:14  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:14  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:15  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:15  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:15  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:15  e2e      navigateur  {"args": {"port": 9225, "profil": "pilote", "quoi": "ouvrir"}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:16  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:16  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "versements-l5", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:16  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:16  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "produits", "numero": 5, "parametres": ["q"], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:16  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:16  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits", "numero": null, "parametres": ["q"], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:16  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:17  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:17  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "produits-l7", "numero": 5, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:17  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "panier-l7", "numero": 6, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:18  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits-l7", "numero": null, "parametres": ["q"], "quoi": "relancer", "remplacer": false, "rendre": true}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:18  e2e      rendre après api  {"args": [], "fenetre": "", "sortie": 0}
+2026-12-07T21:06:18  e2e      api extrait  {"args": ["total"], "fenetre": "", "par": "commande", "sortie": "0"}
+2026-12-07T21:06:18  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits-l7", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:18  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "panier-l7", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:18  e2e      api  {"args": {"capture": "20261207-210535-boutique", "ecrire": false, "nom": "produits-l9", "numero": 5, "parametres": [], "quoi": "garder", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:18  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits-l9", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "1"}
+2026-12-07T21:06:19  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits-l9", "numero": null, "parametres": [], "quoi": "relancer", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:19  e2e      api fichier écrit  {"args": ["json", "106 octets"], "fenetre": "", "par": "commande", "sortie": "0"}
+2026-12-07T21:06:19  e2e      api  {"args": {"capture": null, "ecrire": false, "nom": "produits-l9", "numero": null, "parametres": [], "quoi": "oublier", "remplacer": false, "rendre": false}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:21  e2e      navigateur  {"args": {"port": 9225, "quoi": "fermer"}, "fenetre": "", "sortie": "0"}
+2026-12-07T21:06:21  e2e      stop  {"args": [], "fenetre": "", "sortie": 0}
