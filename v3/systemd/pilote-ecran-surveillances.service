@@ -1,0 +1,26 @@
+# pilote-ecran-surveillances.service — UN tour des surveillances d'`ecran api` (lot L5) : relance les surveillances
+# DUES, une à une, comme des relances tapées (réservation et cadre au nom de l'agent « surveillance », STOP, politesse,
+# verdict, journal), puis s'arrête. Lancé par pilote-ecran-surveillances.timer toutes les 15 min ; ni boucle ici, ni
+# unité par surveillance.
+#
+# Installation, avec la minuterie : v3/README.md.
+#
+# Ce que fait un tour : rien si aucune n'est due (ni réservation ni
+# journal) ; gelé sous STOP ; reporté si l'écran est réservé par un autre agent, si l'utilisateur est actif (l'état de l'écran
+# n'est pas « calme ») ou si une capture est en cours ; jamais de navigateur lancé ; jamais d'écriture.
+[Unit]
+Description=pilote-écran — un tour des surveillances d'ecran api (lectures, notifications sans valeur)
+Documentation=file://%h/pilote-ecran/v3/README.md
+# Le service ecran tient la réservation, le cadre et le navigateur de l'agent ; absent, le tour est reporté.
+After=pilote-ecran.service
+
+[Service]
+Type=oneshot
+Environment=PILOTE_AGENT=surveillance
+# Les binaires installés (v3/README.md).
+ExecStart=%h/.local/lib/pilote-ecran/courant/ecran api surveillances --tour
+Nice=10
+# Chaque relance a son échéance (20 s) et la politesse ses écarts : un tour qui dure plus est arrêté.
+TimeoutStartSec=15min
+# Aucun vidage mémoire (lot L9) : le tour tient en mémoire les réponses des sites qu'il compare.
+LimitCORE=0

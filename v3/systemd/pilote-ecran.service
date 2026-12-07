@@ -1,0 +1,62 @@
+# pilote-ecran.service — L'UNITÉ UNIQUE de pilote-écran (ecran v3), à la place de pilote-ecran-regard.service,
+# pilote-ecran-veille.service et pilote-ecran-alerte.service.
+#
+# Installation (v3/README.md) — les binaires d'abord dans ~/.local/lib/pilote-ecran/courant/, puis :
+#   cp systemd/pilote-ecran.service ~/.config/systemd/user/ && systemctl --user daemon-reload
+#   systemctl --user enable --now pilote-ecran
+# Les services de l'ancienne version (pilote-ecran-regard, pilote-ecran-veille), s'ils tournent, s'arrêtent avant :
+#   systemctl --user disable --now pilote-ecran-regard pilote-ecran-veille
+#
+# Pourquoi une unité, et pas un lancement à la main : depuis le terminal d'un agent (VS Code en snap), le service
+# hérite du profil AppArmor « snap.code.code » et le bus d'accessibilité du poste lui refuse ses lectures (essai réel
+# du 11/11/2026). Lancé par systemd il est « unconfined » ; /sante le dit (champ « confinement »).
+[Unit]
+Description=pilote-écran — le service unique : l'écran en données vivantes et le moteur d'actions (127.0.0.1:8793)
+Documentation=file://%h/pilote-ecran/v3/README.md
+After=graphical-session.target
+# Suit la session graphique : arrêté quand elle coupe, relancé quand elle revient.
+PartOf=graphical-session.target
+# Relancé sans limite (un écran qui redémarre peut demander plusieurs essais).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# L'AFFICHAGE N'EST JAMAIS ÉCRIT ICI (ni « :0 » ni « :1 » : le numéro change quand la session graphique redémarre —
+# le 08/11/2026, un « DISPLAY=:0 » hérité a rendu regard et veille aveugles 3 h 30). Avec ECRAN_AFFICHAGE=vivant, le
+# service retrouve seul, À CHAQUE DÉMARRAGE, l'affichage vivant de l'utilisateur (DISPLAY s'il a encore sa prise dans
+# /tmp/.X11-unix, sinon la prise la plus récente) et son XAUTHORITY (la variable, sinon celui de GDM, sinon
+# ~/.Xauthority) : la logique de commun.affichage() de l'ancien outil, en Rust (service/src/finitions/affichage.rs).
+# S'il perd l'affichage plus de 30 s, il s'arrête (code 75) et systemd le relance : nouvel affichage retrouvé.
+Environment=ECRAN_AFFICHAGE=vivant
+Environment=ECRAN_PORT=8793
+# Le service pose lui-même ces réglages de l'allocateur (défaut 4 de l'essai réel : 175 Mo jamais rendus après une
+# lecture d'image, 19 Mo avec eux) ; répétés ici pour qu'ils valent dès le chargement du binaire.
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_TRIM_THRESHOLD_=262144
+# Les binaires, copiés HORS du dépôt (~/.local/lib/pilote-ecran/courant/, v3/README.md) : un `cargo clean` ou un
+# `cargo build` dans le dépôt n'y touche jamais.
+ExecStart=%h/.local/lib/pilote-ecran/courant/ecran-service
+# Redémarrage automatique, quelle que soit la façon dont il s'arrête (sauf « systemctl stop »).
+Restart=always
+RestartSec=5
+# Alerte en cas de chute : l'utilisateur est prévenu sur son téléphone (ntfy ; le sujet est lu dans ~/.config/pilote-ecran/ntfy_topic par le
+# script et passé à curl par son entrée standard, jamais en argument), au plus une fois par demi-heure. Un arrêt
+# demandé (SERVICE_RESULT=success) ne prévient pas.
+ExecStopPost=%h/.local/lib/pilote-ecran/courant/alerte-chute.sh
+Nice=10
+# Invariant I14 (carte 02) : le service ne doit jamais peser sur le poste ; au repos il tient en ~25 Mo. Mais l'OCR
+# tourne DANS cette unité (tesseract, ses enfants) : une lecture plein écran 2560×1440 agrandie ×2 fait 160 à 190 Mo
+# par tesseract (relecture du 12/11). Le service n'en lance que 2 à la fois (pixels.rs), chacun avec
+# oom_score_adj=1000 : si la mémoire manque, le noyau tue l'OCR — jamais le service, son cadre ni sa vigie.
+# MemoryHigh freine (récupération) avant le plafond ; OOMPolicy=continue : un tesseract tué n'arrête pas l'unité
+# (avec « stop », la valeur par défaut, systemd arrêtait TOUT et relançait 5 s plus tard, cadre et vigie compris).
+MemoryHigh=600M
+MemoryMax=1500M
+OOMPolicy=continue
+CPUWeight=50
+# Aucun vidage mémoire (lot L9 ; critique du plan `ecran api`, point 24) : le service tient en mémoire des réponses
+# de sites (jusqu'à 64 Mo par capture) et les jetons rejoués ; un vidage les écrirait sur le disque.
+LimitCORE=0
+
+[Install]
+WantedBy=graphical-session.target

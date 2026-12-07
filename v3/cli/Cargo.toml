@@ -1,0 +1,19 @@
+[package]
+name = "ecran"
+version = "0.1.0"
+edition = "2021"
+description = "La commande ecran : analyse des arguments, appel au service, mise en forme ; délègue à l'ancien outil ce qui n'est pas encore porté"
+license = "MIT"
+
+[[bin]]
+name = "ecran"
+path = "src/main.rs"
+
+# Légère par principe (démarrage < 20 ms) : pas de tokio, pas de client HTTP, rien d'autre que serde.
+[dependencies]
+ecran-commun = { path = "../commun" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

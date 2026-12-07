@@ -1,0 +1,17 @@
+# ecran v3 — l'application unique de pilotage d'écran (voir docs/conception/01-conception.md).
+[workspace]
+resolver = "2"
+members = ["commun", "service", "cli"]
+# Le portage Windows a son propre espace de travail (windows/Cargo.toml).
+exclude = ["windows"]
+
+# Les profils ne s'appliquent qu'à la racine d'un workspace : repris de regard/Cargo.toml, puis réglés le 12/11/2026
+# (finitions) pour le binaire mis en service : optimisation à l'édition de liens sur tout le programme (`lto = true`,
+# une seule unité de génération : plus petit et plus rapide, au prix d'une compilation plus longue), symboles ôtés.
+# Les paniques restent rattrapables (`panic = "unwind"`) : une tâche du service qui panique ne doit pas l'arrêter.
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

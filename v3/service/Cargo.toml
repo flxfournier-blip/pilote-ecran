@@ -1,0 +1,42 @@
+[package]
+name = "ecran-service"
+version = "0.1.0"
+edition = "2021"
+description = "Le service d'ecran : l'écran en données vivantes (copie de regard) et, demain, le moteur d'actions"
+license = "MIT"
+
+[[bin]]
+name = "ecran-service"
+path = "src/main.rs"
+
+[dependencies]
+atspi = { version = "0.30", default-features = false, features = ["proxies", "connection", "zbus", "tokio"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+# xtest (entrées synthétiques) et xkb (disposition, frappe Unicode) : pour le module physique ; composite (pixmap
+# propre d'une fenêtre recouverte) : pour le module vision.
+x11rb = { version = "0.13", features = ["damage", "xfixes", "randr", "xtest", "xkb", "composite"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "signal", "process"] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tokio-tungstenite = "0.28"
+png = "0.17"
+base64 = "0.22"
+# Ajouts du socle d'ecran v3 (11/11/2026), posés d'avance pour que les modules n'aient pas à toucher ce fichier :
+ecran-commun = { path = "../commun" }
+# getuid, flock, localtime_r (gardes, journal, physique).
+libc = "0.2"
+# Découpe, agrandissement (zoom ×2 avant OCR) et encodage des captures (module vision) ; PNG seulement.
+image = { version = "0.25", default-features = false, features = ["png"] }
+# Noms de touches xdotool → keysyms (module physique).
+xkeysym = "0.2"
+
+# Ajouts du module « poste » (12/11/2026) : la vigie lit les périphériques physiques (evdev, sans capture exclusive),
+# l'étiquette du cadre est dessinée par ab_glyph (police du système lue à la demande, aucun toolkit ; fontdue, essayé
+# d'abord, analysait toute la police : +19 Mo de mémoire résidente, trop près du plafond de 300 Mo du service).
+evdev = "0.13"
+ab_glyph = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

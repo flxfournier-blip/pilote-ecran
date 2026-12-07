@@ -1,0 +1,15 @@
+# pilote-ecran-surveillances.timer — la minuterie UNIQUE des surveillances d'`ecran api` (lot L5) : un tour toutes
+# les 15 min (pilote-ecran-surveillances.service), décalé d'au plus une minute.
+#
+# Installation : v3/README.md.
+# `ecran api surveillances` dit l'heure du dernier tour, avec ⚠ s'il date de plus de 30 min.
+[Unit]
+Description=pilote-écran — les surveillances d'ecran api, un tour toutes les 15 min
+
+[Timer]
+OnCalendar=*:0/15
+RandomizedDelaySec=60
+Unit=pilote-ecran-surveillances.service
+
+[Install]
+WantedBy=timers.target
